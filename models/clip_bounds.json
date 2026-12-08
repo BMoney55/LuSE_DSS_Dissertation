@@ -1,0 +1,100 @@
+{
+  "winsor_lower_quantile": 0.02,
+  "winsor_upper_quantile": 0.98,
+  "continuous_cols": [
+    "ret_5d",
+    "ret_20d",
+    "price_to_ma20",
+    "ma5_to_ma20",
+    "rsi_14",
+    "macd_diff_norm",
+    "vol_20d",
+    "zero_trade_pct_20d",
+    "days_since_last_trade",
+    "vol_ratio_60d",
+    "roll_vol_20d_log",
+    "pe_ratio",
+    "pb_ratio",
+    "div_yield"
+  ],
+  "passthrough_cols": [
+    "ticker_CEC",
+    "ticker_ZANACO",
+    "ticker_SCBL",
+    "ticker_ZAMBEEF",
+    "ticker_CHIL",
+    "ticker_PUMA",
+    "ticker_ZSUG",
+    "ticker_ATEL"
+  ],
+  "winsor_cols": [
+    "ret_5d",
+    "ret_20d",
+    "price_to_ma20",
+    "ma5_to_ma20",
+    "macd_diff_norm",
+    "vol_20d",
+    "vol_ratio_60d",
+    "pe_ratio",
+    "pb_ratio",
+    "div_yield"
+  ],
+  "winsor_bounds": {
+    "ret_5d": {
+      "lower": -0.12408759124087598,
+      "upper": 0.24393128696141997
+    },
+    "ret_20d": {
+      "lower": -0.24786324786324776,
+      "upper": 0.6049382716049383
+    },
+    "price_to_ma20": {
+      "lower": -0.15840490572752008,
+      "upper": 0.2754961747422109
+    },
+    "ma5_to_ma20": {
+      "lower": -0.12354276587344316,
+      "upper": 0.20770577513795901
+    },
+    "macd_diff_norm": {
+      "lower": -0.02549714143121362,
+      "upper": 0.02479889459174894
+    },
+    "vol_20d": {
+      "lower": 0.0,
+      "upper": 0.11588298721327381
+    },
+    "vol_ratio_60d": {
+      "lower": 0.0,
+      "upper": 2.8924760598336245
+    },
+    "pe_ratio": {
+      "lower": -33.672999999999995,
+      "upper": 194.85
+    },
+    "pb_ratio": {
+      "lower": -272.83,
+      "upper": 6.72
+    },
+    "div_yield": {
+      "lower": 0.0,
+      "upper": 21.0
+    }
+  },
+  "train_medians": {
+    "ret_5d": 0.0,
+    "ret_20d": 0.0,
+    "price_to_ma20": 0.0,
+    "ma5_to_ma20": 0.0,
+    "rsi_14": 53.16354050825903,
+    "macd_diff_norm": 5.923144093139234e-06,
+    "vol_20d": 0.0043501735544677275,
+    "zero_trade_pct_20d": 0.6,
+    "days_since_last_trade": 1.0,
+    "vol_ratio_60d": 0.0,
+    "roll_vol_20d_log": 8.11142771998301,
+    "pe_ratio": 5.25,
+    "pb_ratio": 0.89,
+    "div_yield": 3.19
+  }
+}

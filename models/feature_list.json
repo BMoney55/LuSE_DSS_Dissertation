@@ -1,0 +1,224 @@
+{
+  "horizon_days": 20,
+  "seq_len": 15,
+  "locked_tickers": [
+    "CEC",
+    "ZANACO",
+    "SCBL",
+    "ZAMBEEF",
+    "CHIL",
+    "PUMA",
+    "ZSUG",
+    "ATEL"
+  ],
+  "active_features": [
+    "ret_5d",
+    "ret_20d",
+    "price_to_ma20",
+    "ma5_to_ma20",
+    "rsi_14",
+    "macd_diff_norm",
+    "vol_20d",
+    "zero_trade_pct_20d",
+    "days_since_last_trade",
+    "vol_ratio_60d",
+    "roll_vol_20d_log",
+    "pe_ratio",
+    "pb_ratio",
+    "div_yield",
+    "ticker_CEC",
+    "ticker_ZANACO",
+    "ticker_SCBL",
+    "ticker_ZAMBEEF",
+    "ticker_CHIL",
+    "ticker_PUMA",
+    "ticker_ZSUG",
+    "ticker_ATEL"
+  ],
+  "continuous_features": [
+    "ret_5d",
+    "ret_20d",
+    "price_to_ma20",
+    "ma5_to_ma20",
+    "rsi_14",
+    "macd_diff_norm",
+    "vol_20d",
+    "zero_trade_pct_20d",
+    "days_since_last_trade",
+    "vol_ratio_60d",
+    "roll_vol_20d_log",
+    "pe_ratio",
+    "pb_ratio",
+    "div_yield"
+  ],
+  "passthrough_features": [
+    "ticker_CEC",
+    "ticker_ZANACO",
+    "ticker_SCBL",
+    "ticker_ZAMBEEF",
+    "ticker_CHIL",
+    "ticker_PUMA",
+    "ticker_ZSUG",
+    "ticker_ATEL"
+  ],
+  "technical_only_features": [
+    "ret_5d",
+    "ret_20d",
+    "price_to_ma20",
+    "ma5_to_ma20",
+    "rsi_14",
+    "macd_diff_norm",
+    "vol_20d",
+    "zero_trade_pct_20d",
+    "days_since_last_trade",
+    "vol_ratio_60d",
+    "roll_vol_20d_log",
+    "ticker_CEC",
+    "ticker_ZANACO",
+    "ticker_SCBL",
+    "ticker_ZAMBEEF",
+    "ticker_CHIL",
+    "ticker_PUMA",
+    "ticker_ZSUG",
+    "ticker_ATEL"
+  ],
+  "fundamental_features": [
+    "pe_ratio",
+    "pb_ratio",
+    "div_yield"
+  ],
+  "plain_english_drivers": {
+    "ret_5d": {
+      "label": "Short-Term Price Trend (5-Day)",
+      "explanation": "Percentage price change over the past 5 trading sessions.",
+      "positive": "The share price moved up over the past week, showing recent buying interest.",
+      "negative": "The share price slipped over the past week, showing short-term selling pressure."
+    },
+    "ret_20d": {
+      "label": "Monthly Price Trend (20-Day)",
+      "explanation": "Percentage price change over the past 20 trading sessions (~1 month).",
+      "positive": "The share has climbed steadily over the past month.",
+      "negative": "The share has drifted lower over the past month."
+    },
+    "price_to_ma20": {
+      "label": "Price vs. 20-Day Average",
+      "explanation": "How far the current price sits above or below its 20-day moving average.",
+      "positive": "The current price is trading above its recent monthly average.",
+      "negative": "The current price is trading below its recent monthly average."
+    },
+    "ma5_to_ma20": {
+      "label": "Short- vs. Monthly Trend",
+      "explanation": "Gap between the 5-day and 20-day moving averages showing trend direction.",
+      "positive": "The recent weekly price average has pushed above the monthly average.",
+      "negative": "The recent weekly price average has fallen below the monthly average."
+    },
+    "rsi_14": {
+      "label": "Buying vs. Selling Pressure (14-Day)",
+      "explanation": "Momentum gauge (0-100) showing whether recent trading leans overbought or oversold.",
+      "positive": "Recent trading shows healthy buying demand without looking overheated.",
+      "negative": "Recent trading looks stretched or weak, suggesting caution before buying."
+    },
+    "macd_diff_norm": {
+      "label": "Trend Shift Signal",
+      "explanation": "Trend acceleration indicator scaled by share price for fair cross-company comparison.",
+      "positive": "Short-term price movement is strengthening faster than its longer trend.",
+      "negative": "Short-term price movement is losing speed compared with its longer trend."
+    },
+    "vol_20d": {
+      "label": "Recent Price Stability (20-Day)",
+      "explanation": "Recent day-to-day price swing size; higher values mean bumpier price movement.",
+      "positive": "Daily price swings have been calm and steady over the past month.",
+      "negative": "Large recent price jumps make this share riskier in the short term."
+    },
+    "zero_trade_pct_20d": {
+      "label": "Inactive Trading Days (20-Day)",
+      "explanation": "Share of the last 20 trading sessions with zero shares traded (liquidity risk).",
+      "positive": "The share traded actively on most recent market days, making entry and exit easier.",
+      "negative": "Many recent days had no trades, meaning thin market liquidity."
+    },
+    "days_since_last_trade": {
+      "label": "Days Since Last Active Trade",
+      "explanation": "Consecutive trading sessions elapsed since any volume last traded on this counter.",
+      "positive": "Buyers and sellers matched trades very recently on this counter.",
+      "negative": "Several market days have passed without an active trade, so prices may be stale."
+    },
+    "vol_ratio_60d": {
+      "label": "Trading Volume vs. Typical Level",
+      "explanation": "Current trading volume compared with the counter's 60-day average activity.",
+      "positive": "More shares changed hands than usual, confirming genuine market participation.",
+      "negative": "Trading volume is quieter than usual, giving weaker support to price moves."
+    },
+    "roll_vol_20d_log": {
+      "label": "Typical Monthly Trading Activity",
+      "explanation": "Log-scaled 20-day average share volume capturing typical counter liquidity.",
+      "positive": "Average share turnover over the past month has been healthy for a LuSE counter.",
+      "negative": "Average share turnover over the past month has been light, raising exit risk."
+    },
+    "pe_ratio": {
+      "label": "Price-to-Earnings Ratio (Broker Bulletin)",
+      "explanation": "Valuation multiple from daily broker bulletins (clipped on training quantiles).",
+      "positive": "The share price looks reasonably valued compared with the company's reported profits.",
+      "negative": "The share price looks expensive relative to reported profits, or earnings are weak."
+    },
+    "pb_ratio": {
+      "label": "Price-to-Book Ratio (Broker Bulletin)",
+      "explanation": "Share price relative to net asset value per share (clipped for outliers).",
+      "positive": "The share price sits at a sensible level compared with the company's net asset value.",
+      "negative": "The share price is high compared with net assets, or book value is under pressure."
+    },
+    "div_yield": {
+      "label": "Dividend Yield (Broker Bulletin)",
+      "explanation": "Annual cash dividend relative to share price from daily broker bulletins.",
+      "positive": "The company offers a solid cash dividend relative to its current share price.",
+      "negative": "The dividend payout is low or absent, leaving returns dependent on price gains."
+    },
+    "ticker_CEC": {
+      "label": "Company Profile: CEC",
+      "explanation": "Company-specific baseline effect for CEC on the LuSE Main Board.",
+      "positive": "CEC's historical LuSE trading pattern has tended to behave more steadily.",
+      "negative": "CEC's historical LuSE trading pattern carries higher short-term uncertainty."
+    },
+    "ticker_ZANACO": {
+      "label": "Company Profile: ZANACO",
+      "explanation": "Company-specific baseline effect for ZANACO on the LuSE Main Board.",
+      "positive": "ZANACO's historical LuSE trading pattern has tended to behave more steadily.",
+      "negative": "ZANACO's historical LuSE trading pattern carries higher short-term uncertainty."
+    },
+    "ticker_SCBL": {
+      "label": "Company Profile: SCBL",
+      "explanation": "Company-specific baseline effect for SCBL on the LuSE Main Board.",
+      "positive": "SCBL's historical LuSE trading pattern has tended to behave more steadily.",
+      "negative": "SCBL's historical LuSE trading pattern carries higher short-term uncertainty."
+    },
+    "ticker_ZAMBEEF": {
+      "label": "Company Profile: ZAMBEEF",
+      "explanation": "Company-specific baseline effect for ZAMBEEF on the LuSE Main Board.",
+      "positive": "ZAMBEEF's historical LuSE trading pattern has tended to behave more steadily.",
+      "negative": "ZAMBEEF's historical LuSE trading pattern carries higher short-term uncertainty."
+    },
+    "ticker_CHIL": {
+      "label": "Company Profile: CHIL",
+      "explanation": "Company-specific baseline effect for CHIL on the LuSE Main Board.",
+      "positive": "CHIL's historical LuSE trading pattern has tended to behave more steadily.",
+      "negative": "CHIL's historical LuSE trading pattern carries higher short-term uncertainty."
+    },
+    "ticker_PUMA": {
+      "label": "Company Profile: PUMA",
+      "explanation": "Company-specific baseline effect for PUMA on the LuSE Main Board.",
+      "positive": "PUMA's historical LuSE trading pattern has tended to behave more steadily.",
+      "negative": "PUMA's historical LuSE trading pattern carries higher short-term uncertainty."
+    },
+    "ticker_ZSUG": {
+      "label": "Company Profile: ZSUG",
+      "explanation": "Company-specific baseline effect for ZSUG on the LuSE Main Board.",
+      "positive": "ZSUG's historical LuSE trading pattern has tended to behave more steadily.",
+      "negative": "ZSUG's historical LuSE trading pattern carries higher short-term uncertainty."
+    },
+    "ticker_ATEL": {
+      "label": "Company Profile: ATEL",
+      "explanation": "Company-specific baseline effect for ATEL on the LuSE Main Board.",
+      "positive": "ATEL's historical LuSE trading pattern has tended to behave more steadily.",
+      "negative": "ATEL's historical LuSE trading pattern carries higher short-term uncertainty."
+    }
+  }
+}

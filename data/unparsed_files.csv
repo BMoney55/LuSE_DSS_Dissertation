@@ -1,0 +1,3 @@
+source_file,reason,rows_extracted,trade_date_detected
+Press Statement_ ZCCM-IH appointed to Lead to Gold Subsector_ 1st August 2025-SENS-06.08.2025.pdf,INSUFFICIENT_ROWS_PARSED (0),0,2025-08-06
+Zambia_Daily_Stock_Market_Bulletin_28.09.2020.01.pdf,PDF_READ_ERROR: PdfminerException: No /Root object! - Is this really a PDF?,0,

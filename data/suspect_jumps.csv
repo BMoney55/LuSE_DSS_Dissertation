@@ -1,0 +1,207 @@
+ticker,prev_date,trade_date,calendar_gap_days,prev_close_zmw,close_zmw,pct_change,volume,turnover_zmw,in_locked_universe,source_file,review_note
+ATEL,2021-11-12,2021-11-19,7,24.0,18.0,-25.0,11000,198000.0,True,Zambia_Daily_Stock_Market_Bulletin_19.11.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ATEL,2023-05-31,2023-06-01,1,20.0,23.5,17.5,0,0.0,True,SBZ Closing Summary - 1 June 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ATEL,2023-07-26,2023-07-27,1,24.01,30.0,24.95,100,3000.0,True,SBZ Closing Summary - 27 July 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ATEL,2023-08-11,2023-08-14,3,30.0,37.5,25.0,7682,288075.0,True,SBZ Closing Summary - 14th August 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ATEL,2023-08-15,2023-08-16,1,37.5,43.5,16.0,1017,44239.5,True,SBZ Closing Summary - 16 August 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ATEL,2025-03-24,2025-03-26,2,51.0,60.0,17.65,100,6000.0,True,SBZ Closing Summary - 26 March 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ATEL,2025-03-27,2025-03-31,4,60.0,75.0,25.0,1586,118950.0,True,SBZ Closing Summary - 31 March 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CEC,2018-08-29,2019-03-14,197,1.38,1.62,17.39,83256,134875.0,True,Zambia Daily Stock Market Bulletin 14.03.19.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+CEC,2020-01-27,2020-05-19,113,1.23,1.0,-18.7,13818,13818.0,True,Zambia Daily Stock Market Bulletin 19.05.2020.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+CEC,2020-12-02,2020-12-04,2,0.75,0.93,24.0,7400000,6882000.0,True,Zambia_Daily_Stock_Market_Bulletin_04.12.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CEC,2021-09-16,2021-09-20,4,1.4,1.75,25.0,100000,175000.0,True,SBZ Closing Summary - 20 September 2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CEC,2021-11-05,2021-11-12,7,2.17,2.61,20.28,81172,211859.0,True,Zambia_Daily_Stock_Market_Bulletin_12.11.2021.01.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CEC,2022-02-01,2022-02-02,1,2.65,3.45,30.19,552981,1907784.0,True,SBZ Closing Summary - 02 March 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CEC,2022-02-03,2022-02-04,1,3.45,2.65,-23.19,9960,26394.0,True,SBZ Closing Summary - 04 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CEC,2022-02-10,2022-02-14,4,2.68,3.31,23.51,900,2979.0,True,SBZ Closing Summary - 14 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CEC,2023-03-27,2023-03-28,1,4.03,5.0,24.07,49099938,245496358.0,True,SBZ Closing Summary - 28 March 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CEC,2023-09-05,2023-09-06,1,5.11,6.01,17.61,50760,305060.0,True,SBZ Closing Summary - 6 September 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CEC,2024-06-17,2024-06-24,7,8.13,9.95,22.39,5484,54590.0,True,SBZ Closing Summary - 24 June 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CEC,2024-08-09,2024-08-27,18,11.37,13.16,15.74,9400,123730.0,True,SBZ Closing Summary - 27 August 2024.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+CEC,2025-06-09,2025-06-10,1,19.0,21.98,15.68,3525154,77487739.0,True,SBZ Closing Summary 10 June 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2018-08-29,2019-03-14,197,4.91,3.25,-33.81,0,0.0,True,Zambia Daily Stock Market Bulletin 14.03.19.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+CHIL,2019-03-19,2019-03-22,3,3.25,2.0,-38.46,191962,383924.0,True,Zambia Daily Stock Market Bulletin 22.03.19.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2020-07-14,2020-07-17,3,1.8,1.5,-16.67,30000,45000.0,True,Zambia Daily Stock Market Bulletin 17.07.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2020-07-20,2020-07-22,2,1.5,1.75,16.67,1800,3150.0,True,Zambia_Daily_Stock_Market_Bulletin_22.07.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2020-11-09,2020-11-10,1,1.59,1.98,24.53,1000,1980.0,True,SBZ Daily _Market Summary 10th November 2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2020-11-10,2020-11-11,1,1.98,2.47,24.75,1000,2470.0,True,SBZ Daily Market Summary 11 November 2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2020-11-11,2020-11-13,2,2.47,3.85,55.87,260,1001.0,True,SBZ Daily Market Summary 13th November 2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2020-11-24,2020-11-25,1,4.81,3.61,-24.95,3704,13371.0,True,Zambia_Daily_Stock_Market_Bulletin_25.11.2020.01.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2020-11-26,2020-11-30,4,3.08,2.4,-22.08,376,902.0,True,Zambia_Daily_Stock_Market_Bulletin_30.11.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2020-12-31,2021-01-04,4,2.61,2.07,-20.69,0,0.0,True,Zambia_Daily_Stock_Market_Bulletin_04.01.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2021-04-21,2021-04-26,5,2.15,2.68,24.65,500,1340.0,True,Zambia_Daily_Stock_Market_Bulletin_26.04.2021 (1).pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2021-05-10,2021-05-18,8,2.69,3.3,22.68,0,0.0,True,Zambia_Daily_Stock_Market_Bulletin_18.05.2021.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+CHIL,2021-05-24,2021-05-26,2,3.3,4.1,24.24,9017,36970.0,True,Zambia_Daily_Stock_Market_Bulletin_26.05.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2021-06-03,2021-06-04,1,4.1,5.0,21.95,90983,454915.0,True,Zambia_Daily_Stock_Market_Bulletin_04.06.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2021-06-17,2021-06-29,12,5.0,9.78,95.6,10000,97800.0,True,Zambia_Daily_Stock_Market_Bulletin_29.06.2021.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+CHIL,2021-06-29,2021-06-30,1,9.78,12.22,24.95,5000,61100.0,True,Zambia_Daily_Stock_Market_Bulletin_30.06.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2021-06-30,2021-07-09,9,12.22,14.66,19.97,3232,47381.0,True,Zambia_Daily_Stock_Market_Bulletin_09.07.2021.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+CHIL,2021-07-09,2021-07-15,6,14.66,11.01,-24.9,0,0.0,True,Zambia_Daily_Stock_Market_Bulletin_15.07.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2021-11-02,2021-11-05,3,11.0,13.0,18.18,2349,30537.0,True,Zambia_Daily_Stock_Market_Bulletin_05.11.2021 (1).pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2022-01-28,2022-02-01,4,11.92,13.85,16.19,5061,70095.0,True,SBZ Closing Summary - 01 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2024-05-21,2024-05-22,1,14.21,16.5,16.12,121614,2006198.92,True,SBZ Closing Summary - 22 May 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2024-08-09,2024-08-27,18,17.36,20.0,15.21,5257,104280.1,True,SBZ Closing Summary - 27 August 2024.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+CHIL,2024-10-30,2024-10-31,1,25.5,21.16,-17.02,100,180.5,True,SBZ Closing Summary - 31 October 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CHIL,2024-11-18,2024-11-19,1,21.0,25.5,21.43,205,5214.15,True,SBZ Closing Summary - 19 November 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+PUMA,2020-08-07,2020-08-10,3,0.96,0.8,-16.67,3300,2640.0,True,Zambia Daily Stock Market Bulletin 10.08.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+PUMA,2021-04-12,2021-04-15,3,0.8,0.95,18.75,519,493.0,True,Zambia_Daily_Stock_Market_Bulletin_15.04.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+PUMA,2021-04-15,2021-04-20,5,0.95,1.18,24.21,13300,15694.0,True,Zambia_Daily_Stock_Market_Bulletin_20.04.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+PUMA,2021-04-27,2021-05-05,8,1.24,1.47,18.55,30000,44100.0,True,Zambia_Daily_Stock_Market_Bulletin_05.05.2021.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+PUMA,2021-06-07,2021-06-11,4,1.47,1.21,-17.69,47,57.0,True,Zambia_Daily_Stock_Market_Bulletin_11.06.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+PUMA,2023-05-05,2023-05-08,3,1.95,2.43,24.62,500,1215.0,True,SBZ Closing Summary - 8 May 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+PUMA,2024-05-23,2024-05-24,1,3.0,3.75,25.0,200,750.0,True,SBZ Closing Summary - 24 May 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+PUMA,2024-07-09,2024-07-17,8,4.2,5.0,19.05,2500,12500.0,True,SBZ Closing Summary - 17 July 2024.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+SCBL,2019-05-29,2019-05-30,1,2.4,1.9,-20.83,2600,4940.0,True,Zambia Daily Stock Market Bulletin 30.05.19.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2021-10-14,2021-11-02,19,1.17,0.88,-24.79,17218,15152.0,True,Zambia_Daily_Stock_Market_Bulletin_02.11.2021.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+SCBL,2021-11-05,2021-11-12,7,0.75,0.88,17.33,16601,14609.0,True,Zambia_Daily_Stock_Market_Bulletin_12.11.2021.01.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2021-12-15,2021-12-16,1,0.88,1.1,25.0,2244,2468.0,True,SBZ Closing Summary - 16 December 2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2022-02-04,2022-02-07,3,1.2,1.5,25.0,1020,1530.0,True,SBZ Closing Summary - 07 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2022-11-17,2022-11-18,1,1.33,1.11,-16.54,152400,169164.0,True,SBZ Closing Summary - 18 November 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2022-11-28,2022-11-29,1,1.12,1.32,17.86,7400,9768.0,True,SBZ Closing Summary - 29 November 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2022-12-01,2022-12-05,4,1.14,1.32,15.79,4873,6432.0,True,SBZ Closing Summary - 05 December 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2023-01-10,2023-01-11,1,1.32,1.1,-16.67,445981,490579.0,True,SBZ Closing Summary - 11 January 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2023-03-01,2023-03-02,1,1.1,1.32,20.0,0,0.0,True,SBZ Closing Summary - 2 March 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2023-03-06,2023-03-07,1,1.3,1.0,-23.08,0,0.0,True,SBZ Closing Summary - 7 March 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2023-03-10,2023-03-15,5,1.0,1.26,26.0,0,0.0,True,SBZ Closing Summary - 15 March 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2023-03-29,2023-03-30,1,1.1,1.3,18.18,9100,11830.0,True,SBZ Closing Summary - 30 March 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2023-04-27,2023-05-04,7,1.3,1.5,15.38,0,0.0,True,SBZ Closing Summary - 4 May 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2024-02-26,2024-02-27,1,2.03,2.5,23.15,300,750.0,True,SBZ Closing Summary - 27 February 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SCBL,2024-12-13,2024-12-30,17,3.36,2.65,-21.13,0,0.0,True,SBZ Closing Summary - 30 December 2024.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+SCBL,2026-01-26,2026-01-27,1,2.5,2.1,-16.0,448,1080.0,True,SBZ Closing Summary - 27 January 2026.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMBEEF,2019-07-03,2019-07-04,1,2.79,2.1,-24.73,800,1680.0,True,Zambia Daily Stock Market Bulletin 04.07.19.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMBEEF,2019-08-16,2019-08-19,3,2.1,1.58,-24.76,6500,10270.0,True,Zambia Daily Stock Market Bulletin 19.08.19.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMBEEF,2019-08-22,2019-08-27,5,1.58,1.27,-19.62,0,0.0,True,Zambia Daily Stock Market Bulletin 27.08.19.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMBEEF,2019-09-11,2019-09-12,1,1.27,1.0,-21.26,2000,2000.0,True,Zambia Daily Stock Market Bulletin 12.09.19.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMBEEF,2020-01-27,2020-05-19,113,0.9,1.1,22.22,0,0.0,True,Zambia Daily Stock Market Bulletin 19.05.2020.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZAMBEEF,2021-08-16,2021-08-17,1,1.2,1.5,25.0,5842,8763.0,True,Zambia_Daily_Stock_Market_Bulletin_17.08.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMBEEF,2022-04-29,2022-08-12,105,1.62,2.6,60.49,17293,44962.0,True,SBZ Closing Summary - 12 August 2022.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZAMBEEF,2025-06-04,2025-06-09,5,2.25,3.0,33.33,5795,17385.0,True,SBZ Closing Summary 9 June 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMBEEF,2025-06-24,2025-07-01,7,3.0,2.13,-29.0,14539,30968.1,True,SBZ Closing Summary 01 July 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMBEEF,2025-09-09,2025-09-10,1,1.25,1.49,19.2,4715,7020.7,True,SBZ Closing Summary - 10 September 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMBEEF,2025-09-29,2025-09-30,1,1.7,1.99,17.06,3733,7409.1,True,SBZ Closing Summary - 30 September 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2019-11-15,2019-11-19,4,0.6,0.46,-23.33,0,0.0,True,Zambia Daily Stock Market Bulletin 19.11.19.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2020-10-29,2020-11-04,6,0.5,0.39,-22.0,1405205,548030.0,True,Zambia_Daily_Stock_Market_Bulletin 04 November 2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2020-11-13,2020-11-19,6,0.38,0.47,23.68,2250,1058.0,True,Zambia_Daily_Stock_Market_Bulletin_19.11.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2020-12-04,2020-12-11,7,0.42,0.32,-23.81,0,0.0,True,Zambia_Daily_Stock_Market_Bulletin_11.12.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2020-12-11,2020-12-14,3,0.32,0.47,46.87,395,186.0,True,Zambia_Daily_Stock_Market_Bulletin_14.12.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2021-03-22,2021-03-31,9,0.56,0.7,25.0,14,10.0,True,Zambia_Daily_Stock_Market_Bulletin_31.03.2021.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZANACO,2021-06-17,2021-06-29,12,0.7,0.85,21.43,200,170.0,True,Zambia_Daily_Stock_Market_Bulletin_29.06.2021.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZANACO,2021-06-29,2021-06-30,1,0.85,0.7,-17.65,5110000,3577000.0,True,Zambia_Daily_Stock_Market_Bulletin_30.06.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2021-06-30,2021-07-09,9,0.7,0.85,21.43,500,425.0,True,Zambia_Daily_Stock_Market_Bulletin_09.07.2021.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZANACO,2021-10-14,2021-11-02,19,0.95,1.25,31.58,50000,62500.0,True,Zambia_Daily_Stock_Market_Bulletin_02.11.2021.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZANACO,2021-12-28,2021-12-29,1,1.65,1.9,15.15,200000,380000.0,True,SBZ Closing Summary - 29 December 2021 --.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2022-01-05,2022-01-06,1,1.91,2.38,24.61,3125,7438.0,True,SBZ Closing Summary - 06 January 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2022-01-19,2022-01-20,1,2.32,1.9,-18.1,3800,7220.0,True,SBZ Closing Summary - 20 January 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2022-03-01,2022-03-23,22,1.98,2.38,20.2,1220,2904.0,True,SBZ Closing Summary - 23 March 2022.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZANACO,2022-11-28,2022-11-29,1,2.7,3.2,18.52,1110,3552.0,True,SBZ Closing Summary - 29 November 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2024-02-19,2024-02-20,1,4.34,5.0,15.21,517,2574.1,True,SBZ Closing Summary - 20 February 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZANACO,2025-03-27,2025-03-31,4,5.53,6.5,17.54,7970,51805.0,True,SBZ Closing Summary - 31 March 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2021-06-03,2021-06-04,1,2.56,3.2,25.0,92,294.0,True,Zambia_Daily_Stock_Market_Bulletin_04.06.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2021-06-14,2021-06-17,3,3.2,4.0,25.0,33301,133204.0,True,Zambia_Daily_Stock_Market_Bulletin_17.06.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2021-08-27,2021-09-01,5,4.09,6.21,51.83,6213,38583.0,True,Zambia_Daily_Stock_Market_Bulletin_01.09.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2021-11-02,2021-11-05,3,6.31,7.88,24.88,0,0.0,True,Zambia_Daily_Stock_Market_Bulletin_05.11.2021 (1).pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2021-11-12,2021-11-19,7,8.0,10.0,25.0,0,0.0,True,Zambia_Daily_Stock_Market_Bulletin_19.11.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2021-12-08,2021-12-09,1,10.0,12.0,20.0,3000,36000.0,True,SBZ Closing Summary - 09 December 2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2022-01-28,2022-02-01,4,14.5,18.0,24.14,100,1800.0,True,SBZ Closing Summary - 01 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2022-02-01,2022-02-02,1,18.0,14.5,-19.44,71182,1032139.0,True,SBZ Closing Summary - 02 March 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2022-02-03,2022-02-04,1,14.5,18.0,24.14,0,0.0,True,SBZ Closing Summary - 04 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2022-02-10,2022-02-14,4,18.0,14.5,-19.44,219,3176.0,True,SBZ Closing Summary - 14 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2022-02-18,2022-02-21,3,14.5,17.36,19.72,3425,59458.0,True,SBZ Closing Summary - 21 February 2022 .pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2022-02-22,2022-02-24,2,17.36,14.5,-16.47,1220174,17692523.0,True,SBZ Closing Summary - 24 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZSUG,2022-03-01,2022-03-23,22,14.5,17.65,21.72,9,159.0,True,SBZ Closing Summary - 23 March 2022.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZSUG,2023-11-09,2023-11-10,1,20.0,31.0,55.0,605,18755.0,True,SBZ Closing Summary - 10 November 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+AECI,2018-08-29,2019-03-14,197,17.0,25.5,50.0,200,5100.0,False,Zambia Daily Stock Market Bulletin 14.03.19.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+AECI,2021-03-02,2021-03-04,2,20.5,25.0,21.95,100,2500.0,False,Zambia_Daily_Stock_Market_Bulletin_04.03.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+AECI,2021-03-15,2021-03-18,3,25.0,20.5,-18.0,0,0.0,False,Zambia_Daily_Stock_Market_Bulletin_18.03.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+AECI,2021-04-15,2021-04-20,5,20.5,24.2,18.05,0,0.0,False,Zambia_Daily_Stock_Market_Bulletin_20.04.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+AECI,2021-08-03,2021-08-09,6,25.0,29.0,16.0,0,0.0,False,Zambia_Daily_Stock_Market_Bulletin_09.08.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+AECI,2022-04-01,2022-04-20,19,29.4,36.75,25.0,106,3896.0,False,Zambia_Daily_Market_Bulletin_20.04.22.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+AECI,2022-04-29,2022-08-12,105,35.0,42.0,20.0,11,462.0,False,SBZ Closing Summary - 12 August 2022.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+AECI,2025-05-13,2025-05-15,2,37.5,46.0,22.67,105,4831.3,False,SBZ Closing Summary - 15 May 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+AECI,2025-07-09,2025-07-11,2,52.12,65.0,24.71,200,13000.0,False,SBZ Closing Summary 11 July 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+AECI,2025-09-12,2025-09-15,3,78.02,97.5,24.97,168,16380.0,False,SBZ Closing Summary - 15 September 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+AECI,2025-09-30,2025-10-29,29,100.0,120.14,20.14,94,11291.7,False,SBZ Closing Summary - 29 October 2025.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+BATA,2024-05-23,2024-05-24,1,3.2,3.9,21.87,200,780.0,False,SBZ Closing Summary - 24 May 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+BATA,2024-05-28,2024-05-29,1,3.9,4.87,24.87,700,3410.0,False,SBZ Closing Summary - 29 May 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+BATA,2024-08-09,2024-08-27,18,5.0,6.0,20.0,2600,15600.0,False,SBZ Closing Summary - 27 August 2024.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+BATA,2024-10-10,2024-10-14,4,5.92,5.0,-15.54,200,1000.0,False,SBZ Closing Summary - 14 October 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+BATA,2026-01-27,2026-01-28,1,6.53,8.0,22.51,127,1016.0,False,SBZ Closing Summary - 28 January 2026.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+BATZ,2021-09-29,2021-09-30,1,1.79,1.4,-21.79,3000,4200.0,False,Zambia_Daily_Stock_Market_Bulletin_30.09.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+BATZ,2022-04-29,2022-08-12,105,1.5,1.9,26.67,0,0.0,False,SBZ Closing Summary - 12 August 2022.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+BATZ,2024-06-24,2024-07-04,10,2.53,3.0,18.58,2000,6000.0,False,SBZ Closing Summary - 4 July 2024.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+BATZ,2024-12-06,2024-12-09,3,3.4,3.91,15.0,12699,49653.1,False,SBZ Closing Summary - 9 December 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+BATZ,2025-04-02,2025-04-03,1,4.1,5.0,21.95,197,985.0,False,SBZ Closing Summary - 3 April 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+BATZ,2025-05-28,2025-05-29,1,5.0,6.25,25.0,100,625.0,False,SBZ Closing Summary - 29 May 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CCAF,2018-08-29,2019-03-14,197,0.26,0.2,-23.08,39847,7969.0,False,Zambia Daily Stock Market Bulletin 14.03.19.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+CCAF,2020-06-12,2020-06-16,4,0.18,0.14,-22.22,100000,14000.0,False,Zambia Daily Stock Market Bulletin 16.06.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CCAF,2020-10-29,2020-11-04,6,0.13,0.18,38.46,0,0.0,False,Zambia_Daily_Stock_Market_Bulletin 04 November 2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CCAF,2020-11-11,2020-11-13,2,0.18,0.13,-27.78,29000,3770.0,False,SBZ Daily Market Summary 13th November 2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CCAF,2022-02-02,2022-02-03,1,0.19,0.22,15.79,3286,723.0,False,SBZ Closing Summary - 03 March 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+CCAF,2022-04-01,2022-04-20,19,0.25,0.31,24.0,0,0.0,False,Zambia_Daily_Market_Bulletin_20.04.22.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+CCAF,2022-04-29,2022-08-12,105,0.31,0.87,180.65,0,0.0,False,SBZ Closing Summary - 12 August 2022.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+CCAF,2023-03-27,2023-03-28,1,0.63,0.48,-23.81,13311,6391.0,False,SBZ Closing Summary - 28 March 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+FQMZ,2022-02-01,2022-02-02,1,4.19,12.75,204.3,100,1275.0,False,SBZ Closing Summary - 02 March 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+FQMZ,2022-02-03,2022-02-04,1,12.75,4.2,-67.06,1000,4200.0,False,SBZ Closing Summary - 04 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+FQMZ,2022-02-21,2022-02-22,1,4.21,5.26,24.94,400,2104.0,False,SBZ Closing Summary - 22 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+FQMZ,2022-02-22,2022-02-24,2,5.26,6.75,28.33,1150,7763.0,False,SBZ Closing Summary - 24 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+FQMZ,2022-02-24,2022-02-25,1,6.75,8.45,25.19,100,845.0,False,SBZ Closing Summary - 25 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+FQMZ,2022-02-25,2022-02-28,3,8.45,10.2,20.71,100,1020.0,False,SBZ Closing Summary - 28 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+FQMZ,2022-03-01,2022-03-23,22,10.2,12.75,25.0,0,0.0,False,SBZ Closing Summary - 23 March 2022.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+INVESTRUST,2021-03-04,2021-03-05,1,12.0,15.0,25.0,1942955,29144325.0,False,Zambia_Daily_Stock_Market_Bulletin_05.03.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+INVESTRUST,2022-04-29,2022-08-12,105,15.0,18.0,20.0,0,0.0,False,SBZ Closing Summary - 12 August 2022.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+INVESTRUST,2022-12-01,2022-12-05,4,20.0,25.0,25.0,0,0.0,False,SBZ Closing Summary - 05 December 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+MADISON,2023-10-12,2023-10-13,1,2.47,1.86,-24.7,5520212,10267601.6,False,SBZ Closing Summary - 13 October 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+NATBREW,2018-08-29,2019-03-14,197,12.3,9.23,-24.96,0,0.0,False,Zambia Daily Stock Market Bulletin 14.03.19.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+NATBREW,2022-02-02,2022-02-03,1,9.2,5.18,-43.7,0,0.0,False,SBZ Closing Summary - 03 March 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+NATBREW,2022-02-03,2022-02-04,1,5.18,9.2,77.61,0,0.0,False,SBZ Closing Summary - 04 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+NATBREW,2022-02-07,2022-02-08,1,9.2,6.9,-25.0,120,828.0,False,SBZ Closing Summary - 08 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+NATBREW,2022-02-09,2022-02-10,1,6.9,5.2,-24.64,100,520.0,False,SBZ Closing Summary - 10 February 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+NATBREW,2022-04-01,2022-04-20,19,5.18,4.0,-22.78,0,0.0,False,Zambia_Daily_Market_Bulletin_20.04.22.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+NATBREW,2024-11-11,2024-11-12,1,3.8,3.0,-21.05,5,15.0,False,SBZ Closing Summary - 13 November 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+PAMODZI,2024-04-11,2024-04-19,8,0.8,4.62,477.5,100,462.0,False,SBZ Closing Summary - 19 April 2024.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+REIZ,2019-10-23,2019-10-28,5,5.8,4.5,-22.41,439,1976.0,False,Zambia Daily Stock Market Bulletin 28.10.19.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2020-06-26,2020-06-29,3,4.45,3.34,-24.94,14701,49101.0,False,Zambia Daily Stock Market Bulletin 29.06.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2020-09-07,2020-09-10,3,3.34,2.51,-24.85,0,0.0,False,Zambia_Daily_Stock_Market_Bulletin_10.09.2020.01.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2020-09-30,2020-10-01,1,2.51,1.89,-24.7,826,1561.0,False,Zambia_Daily_Stock_Market_Bulletin_01.10.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2020-10-14,2020-10-15,1,1.89,1.5,-20.63,700,1050.0,False,Zambia_Daily_Stock_Market_Bulletin_15.10.2020.01.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2020-11-11,2020-11-13,2,1.5,1.13,-24.67,0,0.0,False,SBZ Daily Market Summary 13th November 2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2020-11-23,2020-11-24,1,1.13,0.85,-24.78,4930,4191.0,False,Zambia_Daily_Stock_Market_Bulletin_24.11.2020.01.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2020-11-26,2020-11-30,4,0.85,0.65,-23.53,0,0.0,False,Zambia_Daily_Stock_Market_Bulletin_30.11.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2020-12-01,2020-12-02,1,0.65,0.49,-24.62,3012,1476.0,False,Zambia_Daily_Stock_Market_Bulletin_02.12.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2020-12-11,2020-12-14,3,0.49,0.4,-18.37,5205,2082.0,False,Zambia_Daily_Stock_Market_Bulletin_14.12.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2021-03-02,2021-03-04,2,0.43,0.53,23.26,51947,27532.0,False,Zambia_Daily_Stock_Market_Bulletin_04.03.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2021-05-06,2021-05-07,1,0.54,0.66,22.22,372,246.0,False,Zambia_Daily_Stock_Market_Bulletin_07.05.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2021-05-07,2021-05-10,3,0.66,0.8,21.21,24151,19321.0,False,Zambia_Daily_Stock_Market_Bulletin_10.05.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2021-06-07,2021-06-11,4,0.8,1.0,25.0,1836,1836.0,False,Zambia_Daily_Stock_Market_Bulletin_11.06.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2021-08-03,2021-08-09,6,1.0,1.25,25.0,0,0.0,False,Zambia_Daily_Stock_Market_Bulletin_09.08.2021.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2022-08-22,2022-08-23,1,1.3,1.62,24.62,10000,16200.0,False,SBZ Closing Summary - 23 August 2022.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2023-01-30,2023-01-31,1,1.63,1.23,-24.54,0,0.0,False,SBZ Closing Summary - 31 January 2023.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2024-03-26,2024-04-02,7,1.35,2.1,55.56,600,1260.0,False,SBZ Closing Summary - 2 April 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+REIZ,2024-10-17,2024-10-22,5,2.0,0.07,-96.5,0,0.0,False,SBZ Closing Summary - 22 October 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SHOPRITE,2024-06-17,2024-06-24,7,64.0,80.0,25.0,0,0.0,False,SBZ Closing Summary - 24 June 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SHOPRITE,2024-08-28,2024-08-30,2,80.0,125.0,56.25,49900,6237500.0,False,SBZ Closing Summary - 30 August 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+SHOPRITE,2024-09-25,2024-10-07,12,125.0,195.0,56.0,0,0.0,False,SBZ Closing Summary - 7 October 2024.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+SHOPRITE,2024-11-14,2024-11-15,1,197.0,230.0,16.75,10000,2300000.0,False,SBZ Closing Summary - 15 November 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAFFICO,2022-04-29,2022-08-12,105,1.97,2.46,24.87,0,0.0,False,SBZ Closing Summary - 12 August 2022.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZAMBREW,2018-08-29,2019-03-14,197,7.5,11.96,59.47,0,0.0,False,Zambia Daily Stock Market Bulletin 14.03.19.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZAMBREW,2019-05-31,2019-06-03,3,14.45,10.9,-24.57,2300,25070.0,False,Zambia Daily Stock Market Bulletin 03.06.19.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMBREW,2019-06-10,2019-06-17,7,10.95,8.25,-24.66,523500,4318875.0,False,Zambia Daily Stock Market bulletin 17.06.19.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMBREW,2026-01-08,2026-01-09,1,8.0,6.75,-15.62,15003417,101276156.33,False,SBZ Closing Summary - 9 January 2026.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMEFA,2025-05-07,2025-05-13,6,6.0,7.5,25.0,0,0.0,False,SBZ Closing Summary - 13 May 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMEFA,2025-05-21,2025-05-22,1,8.0,10.0,25.0,100,1000.0,False,SBZ Closing Summary - 22 May 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMEFA,2025-07-02,2025-07-09,7,10.0,12.0,20.0,245,2940.0,False,SBZ Closing Summary 9 July 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMEFA,2025-07-22,2025-07-25,3,12.0,14.0,16.67,670,9380.0,False,SBZ Closing Summary 25 July 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMEFA,2025-08-19,2025-08-20,1,17.0,20.0,17.65,234,4680.0,False,SBZ Closing Summary - 20 August 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMEFA,2025-08-26,2025-08-27,1,20.0,25.0,25.0,270,6750.0,False,SBZ Closing Summary - 27 August 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMEFA,2025-09-04,2025-09-05,1,30.0,37.5,25.0,200,7500.0,False,SBZ Closing Summary - 5 September 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZAMEFA,2025-09-30,2025-10-29,29,57.0,66.0,15.79,129,8514.0,False,SBZ Closing Summary - 29 October 2025.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZCCM-IH,2018-08-29,2019-03-14,197,38.0,28.5,-25.0,0,0.0,False,Zambia Daily Stock Market Bulletin 14.03.19.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZCCM-IH,2020-10-29,2020-11-04,6,31.5,39.0,23.81,0,0.0,False,Zambia_Daily_Stock_Market_Bulletin 04 November 2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZCCM-IH,2020-11-13,2020-11-19,6,38.8,31.5,-18.81,0,0.0,False,Zambia_Daily_Stock_Market_Bulletin_19.11.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZCCM-IH,2020-11-19,2020-11-23,4,31.5,38.8,23.17,0,0.0,False,Zambia_Daily_Stock_Market_Bulletin_23.11.2020.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZCCM-IH,2024-07-18,2024-07-19,1,54.0,64.0,18.52,200,12800.0,False,SBZ Closing Summary - 19 July 2024.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZCCM-IH,2024-08-09,2024-08-27,18,64.0,54.0,-15.62,0,0.0,False,SBZ Closing Summary - 27 August 2024.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZCCM-IH,2024-08-30,2024-09-10,11,54.0,63.99,18.5,0,0.0,False,SBZ Closing Summary - 10 September 2024.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins
+ZCCM-IH,2025-05-13,2025-05-15,2,80.0,100.0,25.0,100,10000.0,False,SBZ Closing Summary - 15 May 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZCCM-IH,2025-07-29,2025-07-30,1,110.0,130.0,18.18,100,13000.0,False,SBZ Closing Summary 30 July 2025.pdf,"Single-day >15% move; verify stock split, bonus issue, or PDF typo"
+ZMRE,2018-08-29,2019-03-14,197,2.0,2.8,40.0,0,0.0,False,Zambia Daily Stock Market Bulletin 14.03.19.pdf,Multi-day gap (>7d); verify corporate action or missing bulletins

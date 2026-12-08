@@ -1,0 +1,40 @@
+name: Daily LuSE EOD Snapshot Update
+
+on:
+  schedule:
+    # 15:15 UTC = 17:15 CAT (Africa/Lusaka), weekdays after LuSE market close
+    - cron: "15 15 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scrape-luse-eod:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lightweight scraper dependencies
+        run: pip install requests beautifulsoup4 pandas
+
+      - name: Run daily LuSE EOD scraper
+        run: python scripts/scrape_luse_eod.py
+
+      - name: Commit and push updated SQLite database if changed
+        run: |
+          if ! git diff --quiet data/luse_dss.db; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/luse_dss.db
+            git commit -m "chore(data): daily LuSE EOD snapshot update"
+            git push origin HEAD:main
+          else
+            echo "No changes in data/luse_dss.db — nothing to commit."
+          fi
