@@ -779,14 +779,14 @@ def test_app_smoke(app_env: Path) -> None:
     assert "Data Protection Act" in company_text
     assert "ZANACO" in company_text
 
-    # Verify Company Details swapped layout headings (1.-5., no duplicate liquidity heading) & widget keys
+    # Verify Company Details full-width stacked layout headings (1.-6., no duplicate liquidity heading) & widget keys
     company_md = [el.value for el in at.markdown]
     assert any("#### 1. Signal & Horizon Breakdown" in m for m in company_md)
     assert any("#### 2. Top 4 Plain-English Drivers" in m for m in company_md)
-    assert any("#### Full ZMW Whole-Share Fee Breakdown" in m for m in company_md)
-    assert any("#### 3. Interactive Price, 20-Day MA & Volume Chart" in m for m in company_md)
-    assert any("#### 4. Dynamic Liquidity Risk Assessment" in m for m in company_md)
-    assert any("#### 5. Broker Valuation Ratios & Point-in-Time Corporate Filings" in m for m in company_md)
+    assert any("#### 3. Full ZMW Whole-Share Fee Breakdown" in m for m in company_md)
+    assert any("#### 4. Price, 20-Day MA & Volume Chart" in m for m in company_md)
+    assert any("#### 5. Dynamic Liquidity Risk Assessment" in m for m in company_md)
+    assert any("#### 6. Valuation Ratios & Published Corporate Filings" in m for m in company_md)
     assert not any(m.strip() == "#### Dynamic Liquidity Risk Assessment" for m in company_md)
     assert at.radio(key="chart_window_choice").value == "1Y"
 
@@ -812,7 +812,9 @@ def test_app_smoke(app_env: Path) -> None:
     aeci_md = [el.value for el in at.markdown]
     assert any("#### 1. Observed Market Summary & ML Readiness" in m for m in aeci_md)
     assert any("#### 2. Full ZMW Whole-Share Fee Breakdown" in m for m in aeci_md)
+    assert any("#### 3. Price, 20-Day MA & Volume Chart" in m for m in aeci_md)
     assert any("#### 4. Dynamic Liquidity Risk Assessment" in m for m in aeci_md)
+    assert any("#### 5. Valuation Ratios & Published Corporate Filings" in m for m in aeci_md)
     assert not any(m.strip() == "#### Dynamic Liquidity Risk Assessment" for m in aeci_md)
 
     # Verify USD-quoted counter REIZUSD opens cleanly with USD price label, currency note, and untrained disclaimer

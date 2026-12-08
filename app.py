@@ -1145,6 +1145,36 @@ def _on_inspect_ticker(ticker: str) -> None:
 # ---------------------------------------------------------------------------
 # Reusable panels & charts
 # ---------------------------------------------------------------------------
+def _inject_theme_css() -> None:
+    """Hide the left sidebar and tighten vertical spacing globally across all views."""
+    st.markdown(
+        """
+        <style>
+            [data-testid="stSidebar"],
+            [data-testid="collapsedControl"] {
+                display: none !important;
+            }
+            .block-container {
+                padding-top: 1.15rem;
+                padding-bottom: 1.5rem;
+            }
+            hr {
+                margin: 0.65rem 0 !important;
+            }
+            h3, h4 {
+                margin-top: 0.25rem !important;
+                margin-bottom: 0.45rem !important;
+                padding-top: 0 !important;
+            }
+            [data-testid="stVerticalBlockBorderWrapper"] > div {
+                gap: 0.55rem;
+            }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def _render_staleness_warning(staleness: dict[str, Any]) -> None:
     if staleness["data_age_days"] is not None and staleness["data_age_days"] > inference.STALE_DATA_DAYS:
         st.warning(
@@ -1186,16 +1216,16 @@ def _render_liquidity_panel(liquidity: dict[str, Any]) -> None:
     c1, c2, c3 = st.columns(3)
     window_n = liquidity.get("window_sessions", 0)
     c1.metric(
-        f"Zero-Trade Share (Last {window_n} Sessions)",
+        f"Zero-Trade (Last {window_n}d)",
         _fmt_pct(liquidity.get("zero_trade_pct_20d"), decimals=1),
     )
     sessions_since = liquidity.get("sessions_since_active")
     c2.metric(
-        "Sessions Since Last Active Trade",
+        "Sessions Idle",
         "N/A" if sessions_since is None else f"{int(sessions_since):,}",
     )
     c3.metric(
-        "250-Session Historical Median Zero-Trade %",
+        "250d Median Zero-Trade",
         _fmt_pct(liquidity.get("median_zero_trade_pct_250d"), decimals=1),
     )
     if liquidity.get("partial_window") and window_n > 0:
@@ -1568,7 +1598,7 @@ def _render_snapshot_page(
         table_event = st.dataframe(
             styled_df,
             width="stretch",
-            height=min(920, 42 + 35 * len(snap_df)),
+            height=38 + 35 * len(snap_df),
             hide_index=True,
             on_select="rerun",
             selection_mode="single-row",
@@ -1645,7 +1675,7 @@ def _render_fee_breakdown_section(
     fee_pct: float,
     heading: str,
 ) -> None:
-    """Render the Full ZMW Whole-Share Fee Breakdown (placed in Row 1 Right)."""
+    """Render the full-width ZMW Whole-Share Fee Breakdown row."""
     currency = str(entry.get("currency", "ZMW")).strip().upper()
     is_usd = currency == "USD"
 
@@ -1745,30 +1775,34 @@ def _render_fee_breakdown_section(
         )
 
     s1, s2, s3 = st.columns(3)
-    s1.metric("Whole Shares Affordable", f"{sim['whole_shares']:,}")
-    s2.metric("Total Entry Spent", fmt_amt(sim["total_spent_zmw"]))
+    s1.metric("Whole Shares", f"{sim['whole_shares']:,}")
+    s2.metric("Min. 1 Share", fmt_amt(sim["min_required_zmw"]))
     s3.metric("Unused Cash", fmt_amt(sim["unused_cash_zmw"]))
 
-    breakdown = pd.DataFrame(
-        [
-            {"Item": "Budget Band", "Value": str(sim["budget_band"])},
-            {"Item": "Simulated Budget" + (" (USD-equiv.)" if is_usd else ""), "Value": fmt_amt(sim["budget_zmw"])},
-            {"Item": "Entry Share Price", "Value": fmt_amt(sim["share_price_zmw"])},
-            {"Item": "Min. Cost for 1 Share (incl. fee)", "Value": fmt_amt(sim["min_required_zmw"])},
-            {"Item": "Round-Trip Fee Rate", "Value": f"{sim['round_trip_fee'] * 100.0:.2f}%"},
-            {"Item": "Required Breakeven Move", "Value": f"{sim['breakeven_move_pct']:.4f}%"},
-            {"Item": "Gross Share Cost", "Value": fmt_amt(sim["gross_entry_cost_zmw"])},
-            {"Item": "Entry Transaction Fee", "Value": fmt_amt(sim["entry_fee_zmw"])},
-            {"Item": "Projected Exit Share Price", "Value": fmt_amt(sim["projected_exit_price_zmw"])},
-            {"Item": "Gross Exit Value", "Value": fmt_amt(sim["gross_exit_value_zmw"])},
-            {"Item": "Exit Transaction Fee", "Value": fmt_amt(sim["exit_fee_zmw"])},
-            {"Item": "Total Estimated Fees", "Value": fmt_amt(sim["total_fees_zmw"])},
-            {"Item": "Net Exit Value", "Value": fmt_amt(sim["net_exit_value_zmw"])},
-            {"Item": "Projected Net Profit / Loss", "Value": fmt_signed(sim["net_profit_zmw"])},
-            {"Item": "Projected Net Return", "Value": f"{sim['net_return_pct']:+.2f}%"},
-        ]
+    fee_rows = [
+        {"Item": "Budget Band", "Value": str(sim["budget_band"])},
+        {"Item": "Simulated Budget" + (" (USD-equiv.)" if is_usd else ""), "Value": fmt_amt(sim["budget_zmw"])},
+        {"Item": "Entry Share Price", "Value": fmt_amt(sim["share_price_zmw"])},
+        {"Item": "Round-Trip Fee Rate", "Value": f"{sim['round_trip_fee'] * 100.0:.2f}%"},
+        {"Item": "Required Breakeven Move", "Value": f"{sim['breakeven_move_pct']:.4f}%"},
+        {"Item": "Gross Share Cost", "Value": fmt_amt(sim["gross_entry_cost_zmw"])},
+        {"Item": "Entry Transaction Fee", "Value": fmt_amt(sim["entry_fee_zmw"])},
+        {"Item": "Total Entry Spent", "Value": fmt_amt(sim["total_spent_zmw"])},
+        {"Item": "Projected Exit Share Price", "Value": fmt_amt(sim["projected_exit_price_zmw"])},
+        {"Item": "Gross Exit Value", "Value": fmt_amt(sim["gross_exit_value_zmw"])},
+        {"Item": "Exit Transaction Fee", "Value": fmt_amt(sim["exit_fee_zmw"])},
+        {"Item": "Total Estimated Fees", "Value": fmt_amt(sim["total_fees_zmw"])},
+        {"Item": "Net Exit Value", "Value": fmt_amt(sim["net_exit_value_zmw"])},
+        {"Item": "Projected Net Profit / Loss", "Value": fmt_signed(sim["net_profit_zmw"])},
+        {"Item": "Projected Net Return", "Value": f"{sim['net_return_pct']:+.2f}%"},
+    ]
+    breakdown = pd.DataFrame(fee_rows)
+    st.dataframe(
+        breakdown,
+        width="stretch",
+        height=38 + 35 * len(fee_rows),
+        hide_index=True,
     )
-    st.dataframe(breakdown, width="stretch", hide_index=True)
     st.caption(
         "Micro-budget note (K5/K10+): LuSE equities trade in whole shares only, and some Zambian "
         "stockbrokers apply a flat minimum ticket commission in addition to percentage levies "
@@ -1866,303 +1900,295 @@ def _render_company_details_page(
     )
 
     # =========================================================================
-    # ROW 1: Left = 1. Signal/Observed Summary | Right = 2. Drivers + Fee Calc
+    # ROW 1 — Signal & Horizon Breakdown (Full Width)
     # =========================================================================
-    row1_left, row1_right = st.columns([1.05, 1.0], gap="medium")
+    with st.container(border=True):
+        if tier == 1:
+            st.markdown("#### 1. Signal & Horizon Breakdown")
+            _render_signal_banner(signal)
 
-    with row1_left:
-        with st.container(border=True):
-            if tier == 1:
-                st.markdown("#### 1. Signal & Horizon Breakdown")
-                _render_signal_banner(signal)
-
-                if history_df.empty:
-                    st.info(f"No EOD price history is available for **{selected_ticker}**.")
-                else:
-                    assert pred is not None
-                    if pred["status"] != "OK":
-                        st.warning(
-                            f"Insufficient trading history for **{selected_ticker}**: "
-                            f"{pred['rows_available']} session(s) available, but at least "
-                            f"{artifacts['seq_len']} sessions are required for `{artifacts['model_name']}` inference."
-                        )
-                    else:
-                        for warn_msg in pred.get("warnings", []):
-                            st.warning(warn_msg)
-
-                        threshold = float(pred["chosen_confidence_threshold"])
-                        ret_5d_pct = (
-                            float(entry["ret_5d"]) * 100.0
-                            if entry.get("ret_5d") is not None
-                            else signal.get("ret_5d_pct")
-                        )
-
-                        h1, h2 = st.columns(2)
-                        h1.metric(
-                            "Observed 5-Day Momentum (ret_5d)",
-                            _fmt_pct(ret_5d_pct, decimals=2, signed=True),
-                            delta="Recent observed move",
-                            delta_color="off",
-                        )
-                        h2.metric(
-                            f"{pred['horizon_days']}-Day {pred['model_name']} Forecast",
-                            _fmt_pct(pred["pred_return_pct"], decimals=2, signed=True),
-                            delta=f"±{pred['uncertainty_band_pct']:.2f}% (val MAE)",
-                            delta_color="off",
-                            help=(
-                                f"Plausible range: {pred['band_low_pct']:+.2f}% to {pred['band_high_pct']:+.2f}% "
-                                f"(±val_mae from {pred['model_name']})."
-                            ),
-                        )
-
-                        h3, h4 = st.columns(2)
-                        h3.metric(
-                            "Platt-Calibrated Up-Probability",
-                            f"{pred['up_probability']:.1%}",
-                            delta=f"Gate: ≥{threshold:.0%}",
-                            delta_color="normal" if pred["up_probability"] >= threshold else "off",
-                        )
-                        hurdle_delta = (
-                            "Clears fee hurdle"
-                            if (base_sim is not None and base_sim["clears_fee_hurdle"])
-                            else "Below fee hurdle"
-                        )
-                        h4.metric(
-                            f"Round-Trip Fee Hurdle ({fee_pct:.1f}%)",
-                            _fmt_pct(breakeven_pct, decimals=2),
-                            delta=hurdle_delta if base_sim is not None else "N/A",
-                            delta_color="normal"
-                            if (base_sim is not None and base_sim["clears_fee_hurdle"])
-                            else "off",
-                        )
-
-                        st.caption(
-                            f"**Horizon Note:** The `{pred['model_name']}` ML model forecasts the "
-                            f"**{pred['horizon_days']}-trading-day horizon** "
-                            f"(estimated range **{pred['band_low_pct']:+.2f}% to {pred['band_high_pct']:+.2f}%**, "
-                            f"point estimate **{pred['pred_return_pct']:+.2f}%** ± **{pred['uncertainty_band_pct']:.2f}%** val MAE), "
-                            "whereas the **5-day indicator (`ret_5d`)** reflects observed short-term momentum only."
-                        )
-                        st.progress(
-                            min(1.0, max(0.0, float(pred["up_probability"]))),
-                            text=(
-                                f"Platt-calibrated {pred['horizon_days']}-day up-probability: "
-                                f"{pred['up_probability']:.1%} (confidence gate: ≥{threshold:.0%})"
-                            ),
-                        )
+            if history_df.empty:
+                st.info(f"No EOD price history is available for **{selected_ticker}**.")
             else:
-                st.markdown("#### 1. Observed Market Summary & ML Readiness")
-                if history_df.empty:
-                    st.info(
-                        f"No EOD price history is currently loaded in the local SQLite database for "
-                        f"**{selected_ticker}** (displayed from the 24-company LuSE registry)."
+                assert pred is not None
+                if pred["status"] != "OK":
+                    st.warning(
+                        f"Insufficient trading history for **{selected_ticker}**: "
+                        f"{pred['rows_available']} session(s) available, but at least "
+                        f"{artifacts['seq_len']} sessions are required for `{artifacts['model_name']}` inference."
                     )
                 else:
-                    t1, t2 = st.columns(2)
-                    t1.metric(
-                        f"Latest Close ({currency})",
-                        _fmt_price(entry.get("latest_close_zmw"), currency=currency),
+                    for warn_msg in pred.get("warnings", []):
+                        st.warning(warn_msg)
+
+                    threshold = float(pred["chosen_confidence_threshold"])
+                    ret_5d_pct = (
+                        float(entry["ret_5d"]) * 100.0
+                        if entry.get("ret_5d") is not None
+                        else signal.get("ret_5d_pct")
                     )
-                    latest_vol = entry.get("latest_volume")
-                    t2.metric(
-                        "Latest Volume (Shares)",
-                        "N/A" if latest_vol is None else f"{int(latest_vol):,}",
+                    hurdle_status = (
+                        "Clears fee hurdle"
+                        if (base_sim is not None and base_sim["clears_fee_hurdle"])
+                        else "Below fee hurdle"
                     )
 
-                    t3, t4 = st.columns(2)
-                    t3.metric(
-                        "Observed 5-Day Momentum",
-                        _fmt_pct(
-                            float(entry["ret_5d"]) * 100.0 if entry.get("ret_5d") is not None else None,
-                            decimals=2,
-                            signed=True,
+                    m1, m2, m3 = st.columns(3)
+                    m1.metric(
+                        "Latest Close",
+                        _fmt_price(entry.get("latest_close_zmw"), currency=currency),
+                        delta=f"Fee hurdle ({fee_pct:.1f}%): {_fmt_pct(breakeven_pct, decimals=2)}",
+                        delta_color="off",
+                    )
+                    m2.metric(
+                        "20d ML Outlook",
+                        _fmt_pct(pred["pred_return_pct"], decimals=2, signed=True),
+                        delta=f"±{pred['uncertainty_band_pct']:.2f}% val MAE · {hurdle_status}",
+                        delta_color="normal"
+                        if (base_sim is not None and base_sim["clears_fee_hurdle"])
+                        else "off",
+                        help=(
+                            f"Plausible range: {pred['band_low_pct']:+.2f}% to {pred['band_high_pct']:+.2f}% "
+                            f"(±val_mae from {pred['model_name']})."
                         ),
                     )
-                    t4.metric(
-                        f"Round-Trip Fee Hurdle ({fee_pct:.1f}%)",
-                        _fmt_pct(breakeven_pct, decimals=2),
+                    m3.metric(
+                        "5d Observed Trend",
+                        _fmt_pct(ret_5d_pct, decimals=2, signed=True),
+                        delta="Recent 5-session move",
+                        delta_color="off",
                     )
 
-                st.markdown("**ML Graduation Readiness Checklist (Live Read-Only Diagnostic)**")
-                live_grad = (
-                    graduation
-                    if graduation is not None
-                    else db.evaluate_ml_graduation(history_df, selected_ticker)
-                )
-                if live_grad["eligible"]:
-                    st.info(
-                        f"**{selected_ticker}** currently satisfies the quantitative screening thresholds for "
-                        "future offline retraining. Untrained counters are never routed directly into the live Tier 1 GRU model."
+                    st.progress(
+                        min(1.0, max(0.0, float(pred["up_probability"]))),
+                        text=(
+                            f"Platt-calibrated {pred['horizon_days']}-day up-probability: "
+                            f"{pred['up_probability']:.1%} (confidence gate: ≥{threshold:.0%})"
+                        ),
                     )
-                else:
-                    st.info(f"**{selected_ticker}** does not currently qualify for offline ML retraining:")
-
-                gc1, gc2 = st.columns(2)
-                gc1.metric("Sessions Available Since 2019-03-14", f"{live_grad['sessions_available']:,}")
-                recent_zt = live_grad.get("zero_trade_share_recent")
-                gc2.metric(
-                    "Recent 120-Session Zero-Trade Share",
-                    "N/A" if recent_zt is None else f"{recent_zt * 100.0:.1f}%",
-                )
-                check_rows = [
-                    {
-                        "Status": "PASS" if chk["passed"] else "FAIL",
-                        "Criterion": str(chk["check"]),
-                        "Observed Detail": str(chk["detail"]),
-                    }
-                    for chk in live_grad.get("checks", [])
-                ]
-                st.dataframe(pd.DataFrame(check_rows), width="stretch", hide_index=True)
-
-    with row1_right:
-        if tier == 1:
-            with st.container(border=True):
-                st.markdown("#### 2. Top 4 Plain-English Drivers")
-                if pred is not None and pred.get("status") == "OK":
                     st.caption(
-                        "Ranked by global permutation importance across continuous market indicators "
-                        "(ticker IDs excluded) and evaluated on the latest imputed & winsorized session."
+                        f"**Horizon Note:** The `{pred['model_name']}` ML model forecasts the "
+                        f"**{pred['horizon_days']}-trading-day horizon** "
+                        f"(estimated range **{pred['band_low_pct']:+.2f}% to {pred['band_high_pct']:+.2f}%**, "
+                        f"point estimate **{pred['pred_return_pct']:+.2f}%** ± **{pred['uncertainty_band_pct']:.2f}%** val MAE), "
+                        "whereas the **5-day trend (`ret_5d`)** reflects observed short-term momentum only."
                     )
-                    drivers = pred.get("drivers", [])
-                    for row_idx in range(0, len(drivers), 2):
-                        cols = st.columns(2)
-                        for col_idx, driver in enumerate(drivers[row_idx : row_idx + 2]):
-                            with cols[col_idx]:
-                                with st.container(border=True):
-                                    badge_txt = "▲ Supportive" if driver["is_positive"] else "▼ Cautionary"
-                                    val_txt = _fmt_driver_value(driver["feature"], driver.get("latest_value"))
-                                    st.markdown(f"**{driver['label']}** — `{badge_txt}`")
-                                    if driver.get("summary"):
-                                        st.write(driver["summary"])
-                                    meta_parts = [f"Latest reading: **{val_txt}**"]
-                                    if driver.get("explanation"):
-                                        meta_parts.append(driver["explanation"])
-                                    st.caption(" · ".join(meta_parts))
-                else:
-                    st.info("Plain-English model drivers require at least 15 sessions of Tier 1 price history.")
-
-            with st.container(border=True):
-                _render_fee_breakdown_section(
-                    entry=entry,
-                    selected_ticker=selected_ticker,
-                    tier=tier,
-                    pred=pred,
-                    budget_zmw=budget_zmw,
-                    fee_pct=fee_pct,
-                    heading="#### Full ZMW Whole-Share Fee Breakdown",
-                )
         else:
-            with st.container(border=True):
-                _render_fee_breakdown_section(
-                    entry=entry,
-                    selected_ticker=selected_ticker,
-                    tier=tier,
-                    pred=pred,
-                    budget_zmw=budget_zmw,
-                    fee_pct=fee_pct,
-                    heading="#### 2. Full ZMW Whole-Share Fee Breakdown",
-                )
-
-    # =========================================================================
-    # ROW 2: Full-width Interactive Dual-Panel Plotly Chart (Section 3)
-    # =========================================================================
-    st.divider()
-    st.markdown("#### 3. Interactive Price, 20-Day MA & Volume Chart")
-    if history_df.empty:
-        st.info("No price history loaded to chart.")
-    else:
-        window_choice = st.radio(
-            "Chart Horizon",
-            options=["6M", "1Y", "2Y", "All"],
-            index=1,
-            horizontal=True,
-            key="chart_window_choice",
-        )
-        fig = _build_price_volume_figure(
-            history_df,
-            selected_ticker,
-            window_choice,
-            currency=currency,
-        )
-        st.plotly_chart(fig, width="stretch")
-        if len(history_df) == 1:
-            st.caption(
-                "Currently displaying the latest seeded LuSE Daily Stock Data snapshot (1 session). "
-                "Add multi-day historical EOD CSV rows and re-run `scripts/seed_non_ml_stocks.py` "
-                "to populate full time-series lines and 5-day momentum."
-            )
-        else:
-            st.caption(
-                "Amber vertical shading highlights zero-trade sessions (volume = 0 shares), "
-                "where the closing price carried forward without executed trades."
-            )
-
-    # =========================================================================
-    # ROW 3: Left = 4. Dynamic Liquidity Risk | Right = 5. Valuation & Filings
-    # =========================================================================
-    st.divider()
-    row3_left, row3_right = st.columns(2, gap="medium")
-
-    with row3_left:
-        with st.container(border=True):
-            st.markdown("#### 4. Dynamic Liquidity Risk Assessment")
-            _render_liquidity_panel(liquidity)
-
-    with row3_right:
-        with st.container(border=True):
-            st.markdown("#### 5. Broker Valuation Ratios & Point-in-Time Corporate Filings")
+            st.markdown("#### 1. Observed Market Summary & ML Readiness")
             if history_df.empty:
-                st.info("No valuation ratios or corporate filings are available for this counter.")
+                st.info(
+                    f"No EOD price history is currently loaded in the local SQLite database for "
+                    f"**{selected_ticker}** (displayed from the 24-company LuSE registry)."
+                )
             else:
-                latest = history_df.sort_values("trade_date").iloc[-1]
-                v1, v2 = st.columns(2)
-                v1.metric(
-                    f"Latest Close ({currency})",
-                    _fmt_price(latest.get("close_zmw"), currency=currency),
+                latest_vol = entry.get("latest_volume")
+                t1, t2, t3 = st.columns(3)
+                t1.metric(
+                    "Latest Close",
+                    _fmt_price(entry.get("latest_close_zmw"), currency=currency),
+                    delta=None if latest_vol is None else f"Vol: {int(latest_vol):,} shares",
+                    delta_color="off",
                 )
-                v2.metric("Broker P/E Ratio", _fmt_num(latest.get("pe_ratio"), decimals=2, suffix="x"))
+                t2.metric(
+                    "5d Observed Trend",
+                    _fmt_pct(
+                        float(entry["ret_5d"]) * 100.0 if entry.get("ret_5d") is not None else None,
+                        decimals=2,
+                        signed=True,
+                    ),
+                )
+                t3.metric(
+                    f"Fee Hurdle ({fee_pct:.1f}%)",
+                    _fmt_pct(breakeven_pct, decimals=2),
+                )
 
-                v3, v4 = st.columns(2)
-                v3.metric("Broker P/B Ratio", _fmt_num(latest.get("pb_ratio"), decimals=2, suffix="x"))
-                v4.metric("Broker Dividend Yield", _fmt_pct(latest.get("div_yield"), decimals=2))
+            st.markdown("**ML Graduation Readiness Checklist (Live Read-Only Diagnostic)**")
+            live_grad = (
+                graduation
+                if graduation is not None
+                else db.evaluate_ml_graduation(history_df, selected_ticker)
+            )
+            if live_grad["eligible"]:
+                st.info(
+                    f"**{selected_ticker}** currently satisfies the quantitative screening thresholds for "
+                    "future offline retraining. Untrained counters are never routed directly into the live Tier 1 GRU model."
+                )
+            else:
+                st.info(f"**{selected_ticker}** does not currently qualify for offline ML retraining:")
 
+            gc1, gc2 = st.columns(2)
+            gc1.metric("Sessions Available Since 2019-03-14", f"{live_grad['sessions_available']:,}")
+            recent_zt = live_grad.get("zero_trade_share_recent")
+            gc2.metric(
+                "Recent 120-Session Zero-Trade Share",
+                "N/A" if recent_zt is None else f"{recent_zt * 100.0:.1f}%",
+            )
+            check_rows = [
+                {
+                    "Status": "PASS" if chk["passed"] else "FAIL",
+                    "Criterion": str(chk["check"]),
+                    "Observed Detail": str(chk["detail"]),
+                }
+                for chk in live_grad.get("checks", [])
+            ]
+            st.dataframe(
+                pd.DataFrame(check_rows),
+                width="stretch",
+                height=38 + 35 * len(check_rows),
+                hide_index=True,
+            )
+
+    # =========================================================================
+    # ROW 2 — Top 4 Plain-English Drivers (Tier 1 only, single 4-column row)
+    # =========================================================================
+    if tier == 1:
+        st.divider()
+        with st.container(border=True):
+            st.markdown("#### 2. Top 4 Plain-English Drivers")
+            if pred is not None and pred.get("status") == "OK":
                 st.caption(
-                    "Point-in-time corporate filings (`published_date <= trade_date`) are display-only "
-                    "informational disclosures and never enter the `PyTorch_GRU` ML feature vector."
+                    "Ranked by global permutation importance across continuous market indicators "
+                    "(ticker IDs excluded) and evaluated on the latest imputed & winsorized session."
                 )
-                pub_date = latest.get("published_date")
-                days_since = latest.get("days_since_filing")
-                if pd.isna(pub_date) or pd.isna(days_since):
-                    st.info(
-                        "No point-in-time corporate filings are loaded in the database for this counter "
-                        "as of the latest trade date (displaying broker bulletin valuation ratios only)."
+                drivers = pred.get("drivers", [])
+                if drivers:
+                    driver_cols = st.columns(len(drivers))
+                    for col, driver in zip(driver_cols, drivers):
+                        with col:
+                            with st.container(border=True):
+                                badge_txt = "▲ Supportive" if driver["is_positive"] else "▼ Cautionary"
+                                val_txt = _fmt_driver_value(driver["feature"], driver.get("latest_value"))
+                                st.markdown(f"**{driver['label']}** — `{badge_txt}`")
+                                if driver.get("summary"):
+                                    st.write(driver["summary"])
+                                meta_parts = [f"Latest reading: **{val_txt}**"]
+                                if driver.get("explanation"):
+                                    meta_parts.append(driver["explanation"])
+                                st.caption(" · ".join(meta_parts))
+            else:
+                st.info("Plain-English model drivers require at least 15 sessions of Tier 1 price history.")
+
+    fee_sec_num = 3 if tier == 1 else 2
+    chart_sec_num = 4 if tier == 1 else 3
+    liq_sec_num = 5 if tier == 1 else 4
+    val_sec_num = 6 if tier == 1 else 5
+
+    # =========================================================================
+    # ROW 3 — Full ZMW Whole-Share Fee Breakdown (Full Width)
+    # =========================================================================
+    st.divider()
+    with st.container(border=True):
+        _render_fee_breakdown_section(
+            entry=entry,
+            selected_ticker=selected_ticker,
+            tier=tier,
+            pred=pred,
+            budget_zmw=budget_zmw,
+            fee_pct=fee_pct,
+            heading=f"#### {fee_sec_num}. Full ZMW Whole-Share Fee Breakdown",
+        )
+
+    # =========================================================================
+    # ROW 4 — Price, 20-Day MA & Volume Chart (Full Width)
+    # =========================================================================
+    st.divider()
+    with st.container(border=True):
+        if history_df.empty:
+            st.markdown(f"#### {chart_sec_num}. Price, 20-Day MA & Volume Chart")
+            st.info("No price history loaded to chart.")
+        else:
+            hdr_col, horizon_col = st.columns([2.2, 1.0])
+            with hdr_col:
+                st.markdown(f"#### {chart_sec_num}. Price, 20-Day MA & Volume Chart")
+            with horizon_col:
+                window_choice = st.radio(
+                    "Chart Horizon",
+                    options=["6M", "1Y", "2Y", "All"],
+                    index=1,
+                    horizontal=True,
+                    key="chart_window_choice",
+                    label_visibility="collapsed",
+                )
+            fig = _build_price_volume_figure(
+                history_df,
+                selected_ticker,
+                window_choice,
+                currency=currency,
+            )
+            st.plotly_chart(fig, width="stretch")
+            if len(history_df) == 1:
+                st.caption(
+                    "Currently displaying the latest seeded LuSE Daily Stock Data snapshot (1 session). "
+                    "Add multi-day historical EOD CSV rows and re-run `scripts/seed_non_ml_stocks.py` "
+                    "to populate full time-series lines and 5-day momentum."
+                )
+            else:
+                st.caption(
+                    "Amber vertical shading highlights zero-trade sessions (volume = 0 shares), "
+                    "where the closing price carried forward without executed trades."
+                )
+
+    # =========================================================================
+    # ROW 5 — Dynamic Liquidity Risk Assessment (Full Width)
+    # =========================================================================
+    st.divider()
+    with st.container(border=True):
+        st.markdown(f"#### {liq_sec_num}. Dynamic Liquidity Risk Assessment")
+        _render_liquidity_panel(liquidity)
+
+    # =========================================================================
+    # ROW 6 — Valuation Ratios & Published Corporate Filings (Full Width)
+    # =========================================================================
+    st.divider()
+    with st.container(border=True):
+        st.markdown(f"#### {val_sec_num}. Valuation Ratios & Published Corporate Filings")
+        if history_df.empty:
+            st.info("No valuation ratios or corporate filings are available for this counter.")
+        else:
+            latest = history_df.sort_values("trade_date").iloc[-1]
+            v1, v2, v3 = st.columns(3)
+            v1.metric("Broker P/E", _fmt_num(latest.get("pe_ratio"), decimals=2, suffix="x"))
+            v2.metric("Broker P/B", _fmt_num(latest.get("pb_ratio"), decimals=2, suffix="x"))
+            v3.metric("Broker Div. Yield", _fmt_pct(latest.get("div_yield"), decimals=2))
+
+            st.caption(
+                "Point-in-time corporate filings (`published_date <= trade_date`) are display-only "
+                "informational disclosures and never enter the `PyTorch_GRU` ML feature vector."
+            )
+            pub_date = latest.get("published_date")
+            days_since = latest.get("days_since_filing")
+            if pd.isna(pub_date) or pd.isna(days_since):
+                st.info(
+                    "No point-in-time corporate filings are loaded in the database for this counter "
+                    "as of the latest trade date (displaying broker bulletin valuation ratios only)."
+                )
+            else:
+                days_int = int(float(days_since))
+                if float(days_since) > 365.0:
+                    st.warning(
+                        f"Filing >365 days old ({days_int:,} days since published date {_fmt_date(pub_date)} "
+                        f"as of {_fmt_date(latest.get('trade_date'))}). Treat filing-derived ratios with caution."
                     )
-                else:
-                    days_int = int(float(days_since))
-                    if float(days_since) > 365.0:
-                        st.warning(
-                            f"Filing >365 days old ({days_int:,} days since published date {_fmt_date(pub_date)} "
-                            f"as of {_fmt_date(latest.get('trade_date'))}). Treat filing-derived ratios with caution."
-                        )
-                    f1, f2 = st.columns(2)
-                    f1.metric("Period End Date", _fmt_date(latest.get("period_end_date")))
-                    f2.metric("Published Date", _fmt_date(pub_date))
-
-                    f3, f4 = st.columns(2)
-                    f3.metric("Filing Age (Days)", f"{days_int:,}")
-                    f4.metric("Filing-Derived Live P/E", _fmt_num(latest.get("live_pe"), decimals=2, suffix="x"))
-
-                    g1, g2, g3 = st.columns(3)
-                    g1.metric("EPS (ZMW)", _fmt_zmw(latest.get("eps_zmw")))
-                    g2.metric("DPS (ZMW)", _fmt_zmw(latest.get("dps_zmw")))
-                    g3.metric("Live Div. Yield", _fmt_pct(latest.get("live_div_yield"), decimals=2))
-
-                    g4, g5 = st.columns(2)
-                    g4.metric("Revenue (ZMW)", _fmt_zmw(latest.get("revenue_zmw"), decimals=0))
-                    g5.metric(
-                        "Net Profit / NAV",
-                        f"{_fmt_zmw(latest.get('net_profit_zmw'), decimals=0)} / {_fmt_zmw(latest.get('nav_per_share_zmw'))}",
-                    )
+                filings_rows = [
+                    {"Disclosure Field": "Period End Date", "Value": _fmt_date(latest.get("period_end_date"))},
+                    {"Disclosure Field": "Published Date", "Value": _fmt_date(pub_date)},
+                    {"Disclosure Field": "Filing Age (Days)", "Value": f"{days_int:,}"},
+                    {"Disclosure Field": "Filing-Derived Live P/E", "Value": _fmt_num(latest.get("live_pe"), decimals=2, suffix="x")},
+                    {"Disclosure Field": "EPS (ZMW)", "Value": _fmt_zmw(latest.get("eps_zmw"))},
+                    {"Disclosure Field": "DPS (ZMW)", "Value": _fmt_zmw(latest.get("dps_zmw"))},
+                    {"Disclosure Field": "Live Dividend Yield", "Value": _fmt_pct(latest.get("live_div_yield"), decimals=2)},
+                    {"Disclosure Field": "Revenue (ZMW)", "Value": _fmt_zmw(latest.get("revenue_zmw"), decimals=0)},
+                    {
+                        "Disclosure Field": "Net Profit / NAV per Share",
+                        "Value": f"{_fmt_zmw(latest.get('net_profit_zmw'), decimals=0)} / {_fmt_zmw(latest.get('nav_per_share_zmw'))}",
+                    },
+                ]
+                st.dataframe(
+                    pd.DataFrame(filings_rows),
+                    width="stretch",
+                    height=38 + 35 * len(filings_rows),
+                    hide_index=True,
+                )
 
 
 # ---------------------------------------------------------------------------
@@ -2395,22 +2421,7 @@ def _render_benchmarks_page(artifacts: dict[str, Any]) -> None:
 # Main application entrypoint
 # ---------------------------------------------------------------------------
 def main() -> None:
-    # Hide the left sidebar completely for an uncluttered investor-facing layout
-    st.markdown(
-        """
-        <style>
-            [data-testid="stSidebar"],
-            [data-testid="collapsedControl"] {
-                display: none !important;
-            }
-            .block-container {
-                padding-top: 1.5rem;
-                padding-bottom: 2.0rem;
-            }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+    _inject_theme_css()
 
     db_path_str = str(db.resolve_db_path())
     _init_database(db_path_str)
