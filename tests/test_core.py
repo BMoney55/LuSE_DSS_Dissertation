@@ -13,6 +13,9 @@ Covers:
 10. Validated CSV importers (corporate_financials & eod_prices via io.BytesIO)
 11. Optional Colab parity test (skipped cleanly if models/parity_fixture.csv is absent)
 12. Streamlit AppTest smoke test against an isolated temporary DB copy
+13. Non-ML seeding script idempotency, alias normalization & Tier 1 lock
+14. Offline LuSE EOD scraper tests (#tablepress-3, dedup, WAL flush, dry-run)
+15. Integrity & supply-chain security controls (price-jump quarantine & safe PyTorch deserialization)
 """
 
 from __future__ import annotations
@@ -1191,3 +1194,378 @@ def test_luse_scraper_parse_dedup_wal_flush_and_dry_run(
             conn.execute("SELECT COUNT(*) FROM eod_prices WHERE trade_date = '2026-03-03'").fetchone()[0]
             == 0
         )
+
+
+# ---------------------------------------------------------------------------
+# 15. Integrity & supply-chain security controls
+# ---------------------------------------------------------------------------
+def _build_tablepress_html(
+    rows: list[tuple[str, str, float, float, int, int, float]],
+) -> str:
+    """Build a minimal offline ``#tablepress-3`` HTML table for scraper security tests.
+
+    Each tuple is ``(ticker, isin, prev_close, close_price, trades, volume, turnover)``.
+    """
+    body_rows: list[str] = []
+    for idx, (ticker, isin, prev_close, close_price, trades, volume, turnover) in enumerate(rows, start=2):
+        change = close_price - prev_close
+        tr_class = "even" if idx % 2 == 0 else "odd"
+        body_rows.append(
+            f'    <tr class="row-{idx} {tr_class}">\n'
+            f'      <td class="column-1">{ticker}</td>\n'
+            f'      <td class="column-2">{isin}</td>\n'
+            f'      <td class="column-3">{prev_close:.2f}</td>\n'
+            f'      <td class="column-4">{prev_close:.2f}</td>\n'
+            f'      <td class="column-5">{close_price:.2f}</td>\n'
+            f'      <td class="column-6">{change:.2f}</td>\n'
+            f'      <td class="column-7">{close_price:.2f}</td>\n'
+            f'      <td class="column-8">{close_price:.2f}</td>\n'
+            f'      <td class="column-9">{trades}</td>\n'
+            f'      <td class="column-10">{volume:,}</td>\n'
+            f'      <td class="column-11">{turnover:,.2f}</td>\n'
+            f'      <td class="column-12"></td>\n'
+            f"    </tr>"
+        )
+    return (
+        '<!DOCTYPE html><html><body><table id="tablepress-3" class="tablepress tablepress-id-3">'
+        '<thead><tr class="row-1 odd">'
+        '<th class="column-1">Security</th><th class="column-2">ISIN</th>'
+        '<th class="column-3">Previous</th><th class="column-4">Open</th>'
+        '<th class="column-5"><span <strong="">Market Price</span></th>'
+        '<th class="column-6">Change</th><th class="column-7">Bid</th><th class="column-8">Offer</th>'
+        '<th class="column-9">Trades</th><th class="column-10">Volume Traded</th>'
+        '<th class="column-11">Value Traded</th><th class="column-12"></th>'
+        '</tr></thead><tbody class="row-hover">\n'
+        + "\n".join(body_rows)
+        + "\n  </tbody></table></body></html>"
+    )
+
+
+def test_scraper_normal_move_passes_without_quarantine(tmp_path: Path) -> None:
+    """Valid single-day price move (+5%) and tickers with no prior history ingest cleanly."""
+    from scripts import scrape_luse_eod
+
+    dst = tmp_path / "luse_normal_move.db"
+    shutil.copy2(REAL_DB, dst)
+
+    # Prior closes on 2026-02-23 in REAL_DB: CEC=18.47, AECI=115.00; NEWCO has no prior history
+    cec_plus_5 = round(18.47 * 1.05, 2)     # 19.39 (+4.98%)
+    aeci_plus_5 = round(115.00 * 1.05, 2)   # 120.75 (+5.00%)
+    html = _build_tablepress_html([
+        ("CECZ", "ZM0000000136", 18.47, cec_plus_5, 6, 4000, cec_plus_5 * 4000),
+        ("AELZ", "ZM0000000284", 115.00, aeci_plus_5, 2, 100, aeci_plus_5 * 100),
+        ("NEWCO", "ZM0000000999", 10.00, 25.00, 1, 50, 1250.00),
+    ])
+    records = scrape_luse_eod.parse_luse_table_html(html)
+    res = scrape_luse_eod.ingest_snapshot(records, db_path=dst, trade_date="2026-03-02")
+
+    assert res["status"] == "INGESTED"
+    assert res["inserted_rows"] == 3
+    assert res["quarantined_rows"] == 0
+    assert res["quarantined_tickers"] == []
+    assert not Path(f"{dst}-wal").exists()
+    assert not Path(f"{dst}-shm").exists()
+
+    with sqlite3.connect(dst) as conn:
+        assert str(conn.execute("PRAGMA journal_mode;").fetchone()[0]).lower() == "delete"
+        assert conn.execute("SELECT COUNT(*) FROM quarantined_prices").fetchone()[0] == 0
+
+        cec_close = conn.execute(
+            "SELECT close_zmw FROM eod_prices WHERE ticker = 'CEC' AND trade_date = '2026-03-02'"
+        ).fetchone()
+        aeci_close = conn.execute(
+            "SELECT close_zmw FROM eod_prices WHERE ticker = 'AECI' AND trade_date = '2026-03-02'"
+        ).fetchone()
+        newco_close = conn.execute(
+            "SELECT close_zmw FROM eod_prices WHERE ticker = 'NEWCO' AND trade_date = '2026-03-02'"
+        ).fetchone()
+        assert cec_close == (pytest.approx(cec_plus_5),)
+        assert aeci_close == (pytest.approx(aeci_plus_5),)
+        assert newco_close == (pytest.approx(25.00),)
+
+
+def test_scraper_anomalous_jump_quarantined_without_blocking_valid_tickers(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Simulated typo/poisoned jump (222.00 -> 2220.00, +900%) is quarantined without blocking valid rows."""
+    import logging
+    from scripts import scrape_luse_eod
+
+    dst = tmp_path / "luse_quarantine.db"
+    shutil.copy2(REAL_DB, dst)
+    db.init_db(dst)
+
+    # Seed exact prior close 222.00 for CEC on 2026-03-01 to simulate missing-decimal typo 222.00 -> 2220.00
+    with sqlite3.connect(dst) as conn:
+        conn.execute(
+            "INSERT INTO eod_prices (ticker, trade_date, close_zmw, volume, turnover_zmw, source_file) "
+            "VALUES ('CEC', '2026-03-01', 222.00, 100, 22200.0, 'test_seed')"
+        )
+        conn.commit()
+
+    # Mix poisoned Tier 1 (+900%) and Tier 2 (-90% drop from 115.00 -> 11.50) with valid Tier 1 & Tier 2 rows
+    html = _build_tablepress_html([
+        ("CECZ", "ZM0000000136", 222.00, 2220.00, 10, 500, 1110000.00),  # +900% -> QUARANTINE
+        ("ZNCO", "ZM0000000250", 8.84, 9.10, 4, 2000, 18200.00),         # +2.94% -> PASS
+        ("AELZ", "ZM0000000284", 115.00, 11.50, 2, 100, 1150.00),        # -90%   -> QUARANTINE
+        ("FARM", "ZM0000000318", 5.80, 5.95, 1, 200, 1190.00),           # +2.59% -> PASS
+    ])
+    records = scrape_luse_eod.parse_luse_table_html(html)
+
+    with caplog.at_level(logging.WARNING, logger="luse_eod_scraper"):
+        res = scrape_luse_eod.ingest_snapshot(records, db_path=dst, trade_date="2026-03-02")
+
+    assert res["status"] == "INGESTED"
+    assert res["inserted_rows"] == 2
+    assert res["quarantined_rows"] == 2
+    assert set(res["quarantined_tickers"]) == {"CEC", "AECI"}
+    assert not Path(f"{dst}-wal").exists()
+    assert not Path(f"{dst}-shm").exists()
+
+    # Warning logs emitted for GitHub Actions visibility
+    warn_msgs = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert any("CEC" in m and "2220.0000" in m for m in warn_msgs)
+    assert any("AECI" in m and "11.5000" in m for m in warn_msgs)
+
+    with sqlite3.connect(dst) as conn:
+        assert str(conn.execute("PRAGMA journal_mode;").fetchone()[0]).lower() == "delete"
+
+        # Poisoned rows blocked from live eod_prices
+        assert conn.execute(
+            "SELECT close_zmw FROM eod_prices WHERE ticker = 'CEC' AND trade_date = '2026-03-02'"
+        ).fetchone() is None
+        assert conn.execute(
+            "SELECT close_zmw FROM eod_prices WHERE ticker = 'AECI' AND trade_date = '2026-03-02'"
+        ).fetchone() is None
+
+        # Valid rows in the exact same HTML snapshot ingested normally
+        assert conn.execute(
+            "SELECT close_zmw FROM eod_prices WHERE ticker = 'ZANACO' AND trade_date = '2026-03-02'"
+        ).fetchone() == (pytest.approx(9.10),)
+        assert conn.execute(
+            "SELECT close_zmw FROM eod_prices WHERE ticker = 'FARM' AND trade_date = '2026-03-02'"
+        ).fetchone() == (pytest.approx(5.95),)
+
+        # Quarantine table stores full audit trail
+        q_rows = {
+            row[1]: row
+            for row in conn.execute(
+                "SELECT trade_date, ticker, prev_trade_date, prev_close, scraped_close, pct_change, reason, detected_at_utc "
+                "FROM quarantined_prices"
+            ).fetchall()
+        }
+        assert set(q_rows.keys()) == {"CEC", "AECI"}
+        cec_q = q_rows["CEC"]
+        assert cec_q[0] == "2026-03-02"
+        assert cec_q[2] == "2026-03-01"
+        assert cec_q[3] == pytest.approx(222.00)
+        assert cec_q[4] == pytest.approx(2220.00)
+        assert cec_q[5] == pytest.approx(900.0)
+        assert cec_q[6] == "ANOMALOUS_SINGLE_DAY_JUMP_EXCEEDS_30PCT"
+        assert cec_q[7].endswith("Z")
+
+        aeci_q = q_rows["AECI"]
+        assert aeci_q[2] == "2026-02-23"
+        assert aeci_q[3] == pytest.approx(115.00)
+        assert aeci_q[4] == pytest.approx(11.50)
+        assert aeci_q[5] == pytest.approx(-90.0)
+        assert aeci_q[6] == "ANOMALOUS_SINGLE_DAY_JUMP_EXCEEDS_30PCT"
+
+    # Re-ingesting a modified board that still carries the same poisoned CEC row must not violate UNIQUE constraint
+    html_retry = _build_tablepress_html([
+        ("CECZ", "ZM0000000136", 222.00, 2220.00, 10, 500, 1110000.00),
+        ("ZNCO", "ZM0000000250", 8.84, 9.15, 5, 2500, 22875.00),
+    ])
+    res_retry = scrape_luse_eod.ingest_snapshot(
+        scrape_luse_eod.parse_luse_table_html(html_retry),
+        db_path=dst,
+        trade_date="2026-03-02",
+    )
+    assert res_retry["status"] == "INGESTED"
+    assert res_retry["quarantined_rows"] == 1
+    assert res_retry["updated_rows"] == 1
+    with sqlite3.connect(dst) as conn:
+        assert conn.execute(
+            "SELECT COUNT(*) FROM quarantined_prices WHERE ticker = 'CEC' AND trade_date = '2026-03-02'"
+        ).fetchone()[0] == 1
+
+
+def test_scraper_allow_jumps_override_and_threshold_config(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """allow_jumps=True / --allow-jumps permits verified >30% moves; env/CLI thresholds work."""
+    from scripts import scrape_luse_eod
+
+    dst = tmp_path / "luse_override.db"
+    shutil.copy2(REAL_DB, dst)
+
+    # 1. Direct Python API: allow_jumps=True permits a verified +50% move (CEC 18.47 -> 27.71)
+    cec_plus_50 = round(18.47 * 1.50, 2)
+    html_override = _build_tablepress_html([
+        ("CECZ", "ZM0000000136", 18.47, cec_plus_50, 8, 3000, cec_plus_50 * 3000),
+    ])
+    res_allow = scrape_luse_eod.ingest_snapshot(
+        scrape_luse_eod.parse_luse_table_html(html_override),
+        db_path=dst,
+        trade_date="2026-03-02",
+        allow_jumps=True,
+    )
+    assert res_allow["status"] == "INGESTED"
+    assert res_allow["inserted_rows"] == 1
+    assert res_allow["quarantined_rows"] == 0
+    with sqlite3.connect(dst) as conn:
+        assert conn.execute(
+            "SELECT close_zmw FROM eod_prices WHERE ticker = 'CEC' AND trade_date = '2026-03-02'"
+        ).fetchone() == (pytest.approx(cec_plus_50),)
+        assert conn.execute("SELECT COUNT(*) FROM quarantined_prices").fetchone()[0] == 0
+
+    # 2. CLI two-step workflow: verified 2-for-1 split (-50%) quarantined first, then ingested via --allow-jumps
+    split_price = round(cec_plus_50 * 0.50, 2)
+    split_html_file = tmp_path / "split_board.html"
+    split_html_file.write_text(
+        _build_tablepress_html([
+            ("CECZ", "ZM0000000136", cec_plus_50, split_price, 12, 6000, split_price * 6000),
+        ]),
+        encoding="utf-8",
+    )
+    rc_blocked = scrape_luse_eod.main(
+        ["--html-file", str(split_html_file), "--db", str(dst), "--trade-date", "2026-03-03"]
+    )
+    assert rc_blocked == 0
+    with sqlite3.connect(dst) as conn:
+        assert conn.execute(
+            "SELECT close_zmw FROM eod_prices WHERE ticker = 'CEC' AND trade_date = '2026-03-03'"
+        ).fetchone() is None
+        assert conn.execute(
+            "SELECT COUNT(*) FROM quarantined_prices WHERE ticker = 'CEC' AND trade_date = '2026-03-03'"
+        ).fetchone()[0] == 1
+
+    # Re-run exact same HTML with --allow-jumps: bypasses unchanged-board skip & ingests split cleanly
+    rc_allowed = scrape_luse_eod.main(
+        ["--html-file", str(split_html_file), "--db", str(dst), "--trade-date", "2026-03-03", "--allow-jumps"]
+    )
+    assert rc_allowed == 0
+    with sqlite3.connect(dst) as conn:
+        assert conn.execute(
+            "SELECT close_zmw FROM eod_prices WHERE ticker = 'CEC' AND trade_date = '2026-03-03'"
+        ).fetchone() == (pytest.approx(split_price),)
+
+    # 3. Verify LUSE_MAX_JUMP_PCT env var and --max-jump-pct CLI precedence
+    monkeypatch.setenv("LUSE_MAX_JUMP_PCT", "0.10")
+    cec_plus_15 = round(split_price * 1.15, 2)
+    env_html_file = tmp_path / "env_thresh.html"
+    env_html_file.write_text(
+        _build_tablepress_html([
+            ("CECZ", "ZM0000000136", split_price, cec_plus_15, 3, 500, cec_plus_15 * 500),
+        ]),
+        encoding="utf-8",
+    )
+    res_env = scrape_luse_eod.ingest_snapshot(
+        scrape_luse_eod.parse_luse_table_html(env_html_file.read_text(encoding="utf-8")),
+        db_path=dst,
+        trade_date="2026-03-04",
+    )
+    assert res_env["quarantined_rows"] == 1
+    with sqlite3.connect(dst) as conn:
+        reason = conn.execute(
+            "SELECT reason FROM quarantined_prices WHERE ticker = 'CEC' AND trade_date = '2026-03-04'"
+        ).fetchone()[0]
+        assert reason == "ANOMALOUS_SINGLE_DAY_JUMP_EXCEEDS_10PCT"
+
+    # CLI --max-jump-pct 0.20 (without --allow-jumps) overrides LUSE_MAX_JUMP_PCT=0.10 and accepts +15%
+    cli_thresh_html = tmp_path / "cli_thresh.html"
+    cli_thresh_html.write_text(
+        _build_tablepress_html([
+            ("CECZ", "ZM0000000136", split_price, cec_plus_15, 4, 600, cec_plus_15 * 600),
+        ]),
+        encoding="utf-8",
+    )
+    rc_cli_thresh = scrape_luse_eod.main(
+        [
+            "--html-file", str(cli_thresh_html),
+            "--db", str(dst),
+            "--trade-date", "2026-03-05",
+            "--max-jump-pct", "0.20",
+        ]
+    )
+    assert rc_cli_thresh == 0
+    with sqlite3.connect(dst) as conn:
+        assert conn.execute(
+            "SELECT close_zmw FROM eod_prices WHERE ticker = 'CEC' AND trade_date = '2026-03-05'"
+        ).fetchone() == (pytest.approx(cec_plus_15),)
+
+    # Direct Python API max_jump_pct=0.20 also overrides LUSE_MAX_JUMP_PCT=0.10 cleanly
+    cec_plus_15_next = round(cec_plus_15 * 1.15, 2)
+    res_arg = scrape_luse_eod.ingest_snapshot(
+        scrape_luse_eod.parse_luse_table_html(
+            _build_tablepress_html([
+                ("CECZ", "ZM0000000136", cec_plus_15, cec_plus_15_next, 3, 500, cec_plus_15_next * 500),
+            ])
+        ),
+        db_path=dst,
+        trade_date="2026-03-06",
+        max_jump_pct=0.20,
+    )
+    assert res_arg["quarantined_rows"] == 0
+    assert res_arg["inserted_rows"] == 1
+
+
+class _UntrustedPicklePayload:
+    """Synthetic OWASP A08 gadget used to verify weights_only=True rejects arbitrary pickle execution."""
+
+    executed = False
+
+    @classmethod
+    def trigger(cls) -> dict:
+        cls.executed = True
+        return {}
+
+    def __reduce__(self):
+        return (self.__class__.trigger, ())
+
+
+def test_safe_pytorch_checkpoint_deserialization(
+    tmp_db: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Confirm inference.load_artifacts enforces torch.load(..., weights_only=True) with no unsafe fallback."""
+    real_torch_load = torch.load
+    recorded_calls: list[dict] = []
+
+    def spy_torch_load(*args, **kwargs):
+        recorded_calls.append({"args": args, "kwargs": dict(kwargs)})
+        return real_torch_load(*args, **kwargs)
+
+    monkeypatch.setattr(inference.torch, "load", spy_torch_load)
+
+    loaded = inference.load_artifacts(MODELS_DIR)
+
+    # Strictly one torch.load call with map_location="cpu" and weights_only=True (no unsafe fallback)
+    assert len(recorded_calls) == 1
+    call_kwargs = recorded_calls[0]["kwargs"]
+    assert call_kwargs.get("map_location") == "cpu"
+    assert call_kwargs.get("weights_only") is True
+
+    # Real checkpoint runs inference cleanly and produces valid calibrated probabilities & returns
+    hist = db.fetch_ticker_history("CEC", tier=1, db_path=tmp_db)
+    pred = inference.run_inference(hist, "CEC", loaded)
+    assert pred["status"] == "OK"
+    assert math.isfinite(pred["raw_logit"])
+    assert math.isfinite(pred["up_probability"])
+    assert 0.0 <= pred["up_probability"] <= 1.0
+    assert math.isfinite(pred["pred_return_pct"])
+    expected_prob = inference.platt_calibrate(
+        pred["raw_logit"], loaded["platt_coef"], loaded["platt_intercept"]
+    )
+    assert pred["up_probability"] == pytest.approx(expected_prob, abs=1e-12)
+
+    # Verify untrusted pickle payload is rejected under weights_only=True without executing __reduce__
+    _UntrustedPicklePayload.executed = False
+    poisoned_pt = tmp_path / "poisoned_checkpoint.pt"
+    torch.save({"payload": _UntrustedPicklePayload()}, poisoned_pt)
+    with pytest.raises(Exception):
+        real_torch_load(poisoned_pt, map_location="cpu", weights_only=True)
+    assert _UntrustedPicklePayload.executed is False

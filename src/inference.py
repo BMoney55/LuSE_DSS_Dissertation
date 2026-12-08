@@ -5,7 +5,8 @@ Implements PROTOTYPE_SPEC.md Section 3. Hard invariants:
 * The 22-feature ML vector is built ONLY from ``close_zmw``, ``volume``, ``pe_ratio``,
   ``pb_ratio`` and ``div_yield``. ``corporate_financials`` columns never enter it.
 * ``scaler.transform`` always receives a ``float64`` ndarray in exact ``continuous_cols`` order.
-* The model is always in ``eval()`` mode and runs inside ``torch.inference_mode()``.
+* The model is always in ``eval()`` mode, runs inside ``torch.inference_mode()``,
+  and loads checkpoints safely with ``torch.load(..., map_location="cpu", weights_only=True)``.
 """
 
 from __future__ import annotations
@@ -167,7 +168,7 @@ def load_artifacts(models_dir: str | Path | None = None) -> dict:
     clip_bounds = _read_json(paths["clip_bounds"])
     metadata = _read_json(paths["metadata"])
     scaler = joblib.load(paths["scaler"])
-    ckpt = torch.load(paths["checkpoint"], map_location="cpu", weights_only=False)
+    ckpt = torch.load(paths["checkpoint"], map_location="cpu", weights_only=True)
     _require(isinstance(ckpt, dict) and "state_dict" in ckpt,
              "best_model_sequence.pt must be a dict checkpoint containing 'state_dict'.")
 

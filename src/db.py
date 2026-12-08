@@ -88,7 +88,8 @@ HISTORY_NUMERIC_COLUMNS: tuple[str, ...] = (
 HISTORY_DATE_COLUMNS: tuple[str, ...] = ("trade_date", "period_end_date", "published_date")
 
 _KNOWN_TABLES: frozenset[str] = frozenset({
-    "eod_prices", "ticker_metadata", "corporate_financials", "model_predictions", "scrape_runs",
+    "eod_prices", "ticker_metadata", "corporate_financials", "model_predictions",
+    "scrape_runs", "quarantined_prices",
 })
 
 # ---------------------------------------------------------------------------
@@ -168,6 +169,21 @@ CREATE TABLE IF NOT EXISTS scrape_runs (
     tier2_count       INTEGER NOT NULL DEFAULT 0,
     source_url        TEXT NOT NULL,
     scraped_at_utc    TEXT NOT NULL
+)
+"""
+
+QUARANTINED_PRICES_DDL = """
+CREATE TABLE IF NOT EXISTS quarantined_prices (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    trade_date      TEXT NOT NULL,
+    ticker          TEXT NOT NULL,
+    prev_trade_date TEXT NOT NULL,
+    prev_close      REAL NOT NULL,
+    scraped_close   REAL NOT NULL,
+    pct_change      REAL NOT NULL,
+    reason          TEXT NOT NULL,
+    detected_at_utc TEXT NOT NULL,
+    UNIQUE (ticker, trade_date, scraped_close)
 )
 """
 
@@ -443,9 +459,10 @@ def _init_schema(conn: sqlite3.Connection) -> None:
             raise RuntimeError("Non-empty corporate_financials table has mismatched schema.")
     conn.execute(CORPORATE_FINANCIALS_DDL)
 
-    # 6. model_predictions & scrape_runs.
+    # 6. model_predictions, scrape_runs & quarantined_prices.
     conn.execute(MODEL_PREDICTIONS_DDL)
     conn.execute(SCRAPE_RUNS_DDL)
+    conn.execute(QUARANTINED_PRICES_DDL)
 
     # 7. Anti-leakage view (always recreated).
     conn.execute(VIEW_DDL)

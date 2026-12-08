@@ -15,6 +15,9 @@ Key safeguards:
 * Tags ``REIZUSD`` and any ticker ending in ``USD`` with ``currency="USD"``.
 * Deduplicates unchanged boards (weekends / Zambian public holidays) via a
   SHA-256 fingerprint stored in ``scrape_runs``.
+* Quarantines anomalous single-day price jumps exceeding ±30% (configurable via
+  ``--max-jump-pct`` / ``LUSE_MAX_JUMP_PCT``, overrideable via ``--allow-jumps``)
+  into ``quarantined_prices`` without blocking valid tickers in the same scrape.
 * Uses ``Africa/Lusaka`` (CAT, UTC+2) as the trading date.
 * Enables SQLite WAL during writes and executes ``PRAGMA wal_checkpoint(TRUNCATE);``
   followed by ``PRAGMA journal_mode=DELETE;`` right before closing so
@@ -49,6 +52,8 @@ from src import db  # noqa: E402
 DEFAULT_MARKET_URL = "https://luse.co.zm/market-data/"
 TABLE_ID = "tablepress-3"
 SOURCE_FILE_TAG = "luse_market_data_scraper"
+DEFAULT_MAX_JUMP_PCT = 0.30
+QUARANTINED_PRICES_DDL = db.QUARANTINED_PRICES_DDL
 
 # Positional 0-based indices for TablePress columns column-1..column-11
 # (untitled column-12 and beyond are intentionally ignored; headers are never trusted)
@@ -354,6 +359,110 @@ def _flush_wal_to_delete_mode(conn: sqlite3.Connection) -> None:
     conn.execute("PRAGMA journal_mode=DELETE;")
 
 
+def resolve_max_jump_pct(max_jump_pct: float | None = None) -> float:
+    """Resolve max single-day relative price jump threshold (arg/CLI > LUSE_MAX_JUMP_PCT > 0.30)."""
+    if max_jump_pct is not None:
+        val = float(max_jump_pct)
+    else:
+        raw_env = os.environ.get("LUSE_MAX_JUMP_PCT")
+        if raw_env is not None and raw_env.strip() != "":
+            try:
+                val = float(raw_env.strip())
+            except ValueError as exc:
+                raise ValueError(
+                    f"LUSE_MAX_JUMP_PCT must be a positive finite float; got {raw_env!r}."
+                ) from exc
+        else:
+            val = DEFAULT_MAX_JUMP_PCT
+    if not math.isfinite(val) or val <= 0.0:
+        raise ValueError(f"max_jump_pct must be a positive finite float; got {val!r}.")
+    return val
+
+
+def _format_jump_reason(max_jump_pct: float) -> str:
+    """Build a deterministic quarantine reason tag for the configured jump limit."""
+    pct = max_jump_pct * 100.0
+    if abs(pct - round(pct)) < 1e-9:
+        pct_label = str(int(round(pct)))
+    else:
+        pct_label = f"{pct:g}"
+    return f"ANOMALOUS_SINGLE_DAY_JUMP_EXCEEDS_{pct_label}PCT"
+
+
+def _check_and_quarantine_jump(
+    conn: sqlite3.Connection,
+    *,
+    ticker: str,
+    trade_date: str,
+    scraped_close: float,
+    max_jump_pct: float,
+    allow_jumps: bool,
+    detected_at_utc: str,
+) -> bool:
+    """Return True if ``scraped_close`` exceeds ``max_jump_pct`` vs prior close and is quarantined."""
+    prev_row = conn.execute(
+        "SELECT trade_date, close_zmw FROM eod_prices "
+        "WHERE ticker = ? AND trade_date < ? "
+        "ORDER BY trade_date DESC LIMIT 1",
+        (ticker, trade_date),
+    ).fetchone()
+    if prev_row is None:
+        return False
+
+    prev_trade_date = str(prev_row[0])
+    prev_close = float(prev_row[1])
+    if not math.isfinite(prev_close) or prev_close <= 0.0:
+        return False
+
+    rel_change = (scraped_close - prev_close) / prev_close
+    if abs(rel_change) <= max_jump_pct + 1e-12:
+        return False
+
+    pct_change = round(rel_change * 100.0, 4)
+    if allow_jumps:
+        logger.info(
+            "Allowing price jump for %s on %s via --allow-jumps: %.4f -> %.4f (%+.2f%% vs %s)",
+            ticker,
+            trade_date,
+            prev_close,
+            scraped_close,
+            pct_change,
+            prev_trade_date,
+        )
+        return False
+
+    reason = _format_jump_reason(max_jump_pct)
+    conn.execute(
+        "INSERT INTO quarantined_prices "
+        "(trade_date, ticker, prev_trade_date, prev_close, scraped_close, pct_change, reason, detected_at_utc) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT(ticker, trade_date, scraped_close) DO NOTHING",
+        (
+            trade_date,
+            ticker,
+            prev_trade_date,
+            prev_close,
+            scraped_close,
+            pct_change,
+            reason,
+            detected_at_utc,
+        ),
+    )
+    logger.warning(
+        "Quarantined anomalous price for %s on %s: scraped %.4f vs prior close %.4f (%s) "
+        "[%+.2f%%, exceeds +/-%.1f%% limit] (%s)",
+        ticker,
+        trade_date,
+        scraped_close,
+        prev_close,
+        prev_trade_date,
+        pct_change,
+        max_jump_pct * 100.0,
+        reason,
+    )
+    return True
+
+
 def ingest_snapshot(
     records: list[dict[str, Any]],
     *,
@@ -361,8 +470,10 @@ def ingest_snapshot(
     trade_date: str | None = None,
     source_url: str = DEFAULT_MARKET_URL,
     dry_run: bool = False,
+    max_jump_pct: float | None = None,
+    allow_jumps: bool = False,
 ) -> dict[str, Any]:
-    """Ingest parsed LuSE EOD records into SQLite with SHA-256 board deduplication."""
+    """Ingest parsed LuSE EOD records into SQLite with SHA-256 dedup & price-jump quarantine."""
     if not records:
         raise ValueError("No valid LuSE equity rows were parsed from the board.")
 
@@ -370,6 +481,7 @@ def ingest_snapshot(
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", eff_date):
         raise ValueError(f"trade_date must be YYYY-MM-DD; got {eff_date!r}.")
 
+    eff_max_jump_pct = resolve_max_jump_pct(max_jump_pct)
     fingerprint = compute_board_fingerprint(records)
     tier1_records = [r for r in records if r["ticker"] in LOCKED_SET]
     tier2_records = [r for r in records if r["ticker"] not in LOCKED_SET]
@@ -393,18 +505,58 @@ def ingest_snapshot(
             "tier2_count": len(tier2_records),
             "inserted_rows": 0,
             "updated_rows": 0,
+            "quarantined_rows": 0,
+            "quarantined_tickers": [],
         }
 
     resolved_db = db.resolve_db_path(db_path)
 
     # Check latest stored fingerprint read-only first so unchanged boards leave the
     # SQLite file bit-for-bit untouched (clean `git diff --quiet` on weekends/holidays).
-    with db._connect(resolved_db, readonly=True) as ro_conn:
-        has_runs = ro_conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'scrape_runs' LIMIT 1"
-        ).fetchone()
-        if has_runs is not None:
-            last_row = ro_conn.execute(
+    # Bypass unchanged-board short-circuit only when --allow-jumps is explicitly requested
+    # so a previously quarantined corporate action on the same board can be ingested.
+    if not allow_jumps:
+        with db._connect(resolved_db, readonly=True) as ro_conn:
+            has_runs = ro_conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'scrape_runs' LIMIT 1"
+            ).fetchone()
+            if has_runs is not None:
+                last_row = ro_conn.execute(
+                    "SELECT board_fingerprint FROM scrape_runs ORDER BY run_id DESC LIMIT 1"
+                ).fetchone()
+                if last_row is not None and str(last_row[0]) == fingerprint:
+                    logger.info("Board unchanged — skipping duplicate insert")
+                    return {
+                        "status": "SKIPPED_UNCHANGED",
+                        "skipped": True,
+                        "trade_date": eff_date,
+                        "board_fingerprint": fingerprint,
+                        "row_count": len(records),
+                        "tier1_count": len(tier1_records),
+                        "tier2_count": len(tier2_records),
+                        "inserted_rows": 0,
+                        "updated_rows": 0,
+                        "quarantined_rows": 0,
+                        "quarantined_tickers": [],
+                    }
+
+    db.init_db(resolved_db)
+
+    uri = f"file:{resolved_db.as_posix()}?mode=rw"
+    conn = sqlite3.connect(uri, uri=True, timeout=15.0, isolation_level=None)
+    wrote_changes = False
+    inserted = 0
+    updated = 0
+    quarantined = 0
+    quarantined_tickers: list[str] = []
+    try:
+        conn.execute("PRAGMA foreign_keys = ON;")
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute(db.SCRAPE_RUNS_DDL)
+        conn.execute(QUARANTINED_PRICES_DDL)
+
+        if not allow_jumps:
+            last_row = conn.execute(
                 "SELECT board_fingerprint FROM scrape_runs ORDER BY run_id DESC LIMIT 1"
             ).fetchone()
             if last_row is not None and str(last_row[0]) == fingerprint:
@@ -419,41 +571,29 @@ def ingest_snapshot(
                     "tier2_count": len(tier2_records),
                     "inserted_rows": 0,
                     "updated_rows": 0,
+                    "quarantined_rows": 0,
+                    "quarantined_tickers": [],
                 }
-
-    db.init_db(resolved_db)
-
-    uri = f"file:{resolved_db.as_posix()}?mode=rw"
-    conn = sqlite3.connect(uri, uri=True, timeout=15.0, isolation_level=None)
-    wrote_changes = False
-    inserted = 0
-    updated = 0
-    try:
-        conn.execute("PRAGMA foreign_keys = ON;")
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute(db.SCRAPE_RUNS_DDL)
-
-        last_row = conn.execute(
-            "SELECT board_fingerprint FROM scrape_runs ORDER BY run_id DESC LIMIT 1"
-        ).fetchone()
-        if last_row is not None and str(last_row[0]) == fingerprint:
-            logger.info("Board unchanged — skipping duplicate insert")
-            return {
-                "status": "SKIPPED_UNCHANGED",
-                "skipped": True,
-                "trade_date": eff_date,
-                "board_fingerprint": fingerprint,
-                "row_count": len(records),
-                "tier1_count": len(tier1_records),
-                "tier2_count": len(tier2_records),
-                "inserted_rows": 0,
-                "updated_rows": 0,
-            }
 
         conn.execute("BEGIN IMMEDIATE")
         try:
+            now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
             # Upsert Tier 1 locked counters (preserving ml_eligible = 1)
             for rec in tier1_records:
+                if _check_and_quarantine_jump(
+                    conn,
+                    ticker=rec["ticker"],
+                    trade_date=eff_date,
+                    scraped_close=float(rec["close_zmw"]),
+                    max_jump_pct=eff_max_jump_pct,
+                    allow_jumps=allow_jumps,
+                    detected_at_utc=now_utc,
+                ):
+                    quarantined += 1
+                    quarantined_tickers.append(rec["ticker"])
+                    continue
+
                 if rec.get("isin"):
                     conn.execute(
                         "UPDATE ticker_metadata SET isin = COALESCE(?, isin) WHERE ticker = ?",
@@ -496,6 +636,19 @@ def ingest_snapshot(
             # Upsert Tier 2 / descriptive-only counters (ml_eligible strictly 0)
             for rec in tier2_records:
                 ticker = rec["ticker"]
+                if _check_and_quarantine_jump(
+                    conn,
+                    ticker=ticker,
+                    trade_date=eff_date,
+                    scraped_close=float(rec["close_zmw"]),
+                    max_jump_pct=eff_max_jump_pct,
+                    allow_jumps=allow_jumps,
+                    detected_at_utc=now_utc,
+                ):
+                    quarantined += 1
+                    quarantined_tickers.append(ticker)
+                    continue
+
                 default_name, default_sector, default_board = DEFAULT_TIER2_METADATA.get(
                     ticker, (ticker, "Unknown", "MAIN_BOARD")
                 )
@@ -551,7 +704,6 @@ def ingest_snapshot(
                     )
                     inserted += 1
 
-            now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             conn.execute(
                 "INSERT INTO scrape_runs "
                 "(trade_date, board_fingerprint, row_count, tier1_count, tier2_count, source_url, scraped_at_utc) "
@@ -580,11 +732,12 @@ def ingest_snapshot(
 
     if wrote_changes:
         logger.info(
-            "Ingested LuSE EOD snapshot for %s: %d rows (%d inserted, %d updated; Tier 1=%d, Tier 2=%d)",
+            "Ingested LuSE EOD snapshot for %s: %d rows (%d inserted, %d updated, %d quarantined; Tier 1=%d, Tier 2=%d)",
             eff_date,
             len(records),
             inserted,
             updated,
+            quarantined,
             len(tier1_records),
             len(tier2_records),
         )
@@ -598,6 +751,8 @@ def ingest_snapshot(
         "tier2_count": len(tier2_records),
         "inserted_rows": inserted,
         "updated_rows": updated,
+        "quarantined_rows": quarantined,
+        "quarantined_tickers": quarantined_tickers,
     }
 
 
@@ -639,6 +794,20 @@ def main(argv: list[str] | None = None) -> int:
         help="Fetch and parse the board without modifying SQLite.",
     )
     parser.add_argument(
+        "--max-jump-pct",
+        type=float,
+        default=None,
+        help=(
+            "Max allowed single-day relative price move as a fraction before quarantining "
+            "(default: LUSE_MAX_JUMP_PCT env var or 0.30 for +/-30%%)."
+        ),
+    )
+    parser.add_argument(
+        "--allow-jumps",
+        action="store_true",
+        help="Allow price moves exceeding --max-jump-pct (use for verified stock splits or corporate actions).",
+    )
+    parser.add_argument(
         "--timeout",
         type=int,
         default=30,
@@ -661,6 +830,8 @@ def main(argv: list[str] | None = None) -> int:
         trade_date=args.trade_date,
         source_url=source_label,
         dry_run=bool(args.dry_run),
+        max_jump_pct=args.max_jump_pct,
+        allow_jumps=bool(args.allow_jumps),
     )
     logger.info("Scraper finished with status=%s", result["status"])
     return 0
