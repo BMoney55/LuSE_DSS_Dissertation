@@ -1,10 +1,10 @@
 name: Daily LuSE EOD Snapshot Update
 
 on:
-  schedule:
-    - cron: '15 15 * * 1-5'   # 17:15 CAT weekday close
-    - cron: '0 18 * * 1-5'    # 20:00 CAT late evening catch-up
-    - cron: '30 5 * * 2-6'    # 07:30 CAT next morning catch-up
+  push:
+    branches: [main]
+    paths:
+      - 'data/latest_luse.html'
   workflow_dispatch:
     inputs:
       allow_jumps:
@@ -33,9 +33,9 @@ jobs:
       - name: Run daily LuSE EOD scraper
         run: |
           if [ "${{ inputs.allow_jumps }}" = "true" ]; then
-            python scripts/scrape_luse_eod.py --allow-jumps
+            python scripts/scrape_luse_eod.py --html-file data/latest_luse.html --allow-jumps
           else
-            python scripts/scrape_luse_eod.py
+            python scripts/scrape_luse_eod.py --html-file data/latest_luse.html
           fi
 
       - name: Commit and push updated SQLite database if changed
@@ -44,7 +44,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add data/luse_dss.db
-            git commit -m "chore(data): daily LuSE EOD snapshot update"
+            git commit -m "chore(data): update LuSE EOD snapshot from HTML"
             git push origin HEAD:main
           else
             echo "No changes in data/luse_dss.db — nothing to commit."
