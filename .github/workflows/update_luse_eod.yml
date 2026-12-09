@@ -1,10 +1,16 @@
 name: Daily LuSE EOD Snapshot Update
 
 on:
-  schedule:
-    # 15:15 UTC = 17:15 CAT (Africa/Lusaka), weekdays after LuSE market close
-    - cron: "15 15 * * 1-5"
+  push:
+    branches: [main]
+    paths:
+      - 'data/latest_luse.html'
   workflow_dispatch:
+    inputs:
+      allow_jumps:
+        description: 'Allow greater than 30% price jumps (one-time catch-up or stock split)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -22,10 +28,15 @@ jobs:
           python-version: "3.11"
 
       - name: Install lightweight scraper dependencies
-        run: pip install requests beautifulsoup4 pandas
+        run: pip install requests beautifulsoup4 numpy pandas
 
       - name: Run daily LuSE EOD scraper
-        run: python scripts/scrape_luse_eod.py
+        run: |
+          if [ "${{ inputs.allow_jumps }}" = "true" ]; then
+            python scripts/scrape_luse_eod.py --html-file data/latest_luse.html --allow-jumps
+          else
+            python scripts/scrape_luse_eod.py --html-file data/latest_luse.html
+          fi
 
       - name: Commit and push updated SQLite database if changed
         run: |
@@ -33,7 +44,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add data/luse_dss.db
-            git commit -m "chore(data): daily LuSE EOD snapshot update"
+            git commit -m "chore(data): update LuSE EOD snapshot from HTML"
             git push origin HEAD:main
           else
             echo "No changes in data/luse_dss.db — nothing to commit."
