@@ -2,9 +2,15 @@ name: Daily LuSE EOD Snapshot Update
 
 on:
   schedule:
-    # 15:15 UTC = 17:15 CAT (Africa/Lusaka), weekdays after LuSE market close
-    - cron: "15 15 * * 1-5"
+    - cron: '15 15 * * 1-5'   # 17:15 CAT weekday close
+    - cron: '0 18 * * 1-5'    # 20:00 CAT late evening catch-up
+    - cron: '30 5 * * 2-6'    # 07:30 CAT next morning catch-up
   workflow_dispatch:
+    inputs:
+      allow_jumps:
+        description: 'Allow greater than 30% price jumps (one-time catch-up or stock split)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -22,10 +28,15 @@ jobs:
           python-version: "3.11"
 
       - name: Install lightweight scraper dependencies
-        run: pip install requests beautifulsoup4 pandas
+        run: pip install requests beautifulsoup4 numpy pandas
 
       - name: Run daily LuSE EOD scraper
-        run: python scripts/scrape_luse_eod.py
+        run: |
+          if [ "${{ inputs.allow_jumps }}" = "true" ]; then
+            python scripts/scrape_luse_eod.py --allow-jumps
+          else
+            python scripts/scrape_luse_eod.py
+          fi
 
       - name: Commit and push updated SQLite database if changed
         run: |
