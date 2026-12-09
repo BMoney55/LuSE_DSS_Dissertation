@@ -1,22 +1,30 @@
 """ZCAS University BSc Dissertation Word (.docx) Builder.
 
-Converts Markdown chapters (Chapters 1-3 + IEEE References) via Pandoc and
-applies strict ZCAS University formatting using python-docx:
+Converts Markdown chapters (Front Matter, List of Abbreviations & Definitions,
+Chapters 1-5, IEEE References, and Appendices A-B) via Pandoc and applies
+strict ZCAS University formatting using python-docx:
   - A4 (210 x 297 mm), 1.25 in left margin, 1.0 in top/right/bottom margins
   - Times New Roman 12 pt black body text, 1.5 line spacing, justified, 6 pt after
-  - Separate Front Matter section (Cover Page without page number, Declaration,
-    Abstract, native Word TOC, List of Tables, List of Figures) with lowercase
-    Roman numerals (i, ii, iii...), followed by a Next-Page Section Break
-    resetting page numbering to Arabic (1, 2, 3...) on Page 1 of Chapter 1
-  - Chapter headings on new pages (14 pt bold uppercase), Headings 2-4 (12 pt
-    bold, keep_with_next=True)
+  - Separate Front Matter section (Unnumbered Outer Cover Page, Inner Title Page,
+    Declaration with Plagiarism Check & Supervisor Approval, strictly 1-page
+    single-spaced Times New Roman 12 pt Abstract, Acknowledgements, native Word
+    TOC, List of Tables, List of Figures, and List of Abbreviations & Definitions
+    of Key Terms) with lowercase Roman numerals (i, ii, iii...), followed by a
+    Next-Page Section Break resetting page numbering to Arabic (1, 2, 3...) on
+    Page 1 of Chapter 1
+  - Programmatic zero-bold safeguard guaranteeing zero bold runs inside normal
+    body paragraphs, list items, or non-header table cells (bold strictly on
+    titles, headings, subheadings, captions, and table headers)
+  - Chapter/Appendix headings on new pages (14 pt bold uppercase), Headings 2-4
+    (12 pt bold, keep_with_next=True)
   - Multi-line Consolas 9.0 pt single-spaced left-aligned shaded code blocks
-  - Auto-fitted 6.0 in academic tables (10 pt, 1.15 spacing, repeating #EAEAEA
-    header row, cantSplit rows, keep_with_next captions with SEQ Table fields)
+  - Auto-fitted 6.0 in academic tables (10 pt, or 8.5 pt for 9+ col appendix
+    tables; 1.15 spacing, repeating #EAEAEA header row, cantSplit rows,
+    keep_with_next captions with SEQ Table fields)
   - Centered aspect-preserving figures (<= 6.0 in W x 6.8 in H, keep_with_next)
     with single centered 10.5 pt bold/italic captions with SEQ Figure fields
   - 0.4 in hanging-indent IEEE references (left-aligned, 1.15 spacing, 4 pt after)
-  - Exports individual chapters + combined LuSE_DSS_Chapters_1_to_3_ZCAS.docx
+  - Exports individual chapters + combined LuSE_DSS_Complete_Dissertation_ZCAS.docx
 """
 from __future__ import annotations
 
@@ -26,7 +34,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from copy import deepcopy
 from pathlib import Path
 
 from docx import Document
@@ -41,14 +48,20 @@ CHAPTERS_DIR = ROOT / "chapters"
 OUT_DIR = ROOT / "exports"
 REF_DOC = ROOT / "zcas_reference.docx"
 
-# Exact source Markdown files and individual export targets
+ABBREV_MD = CHAPTERS_DIR / "abbreviations_definitions.md"
+APPENDICES_MD = CHAPTERS_DIR / "appendices.md"
+
+# Main body + back-matter Markdown files (placed after Front Matter section break)
 CHAPTER_SPECS: list[tuple[Path, str]] = [
     (CHAPTERS_DIR / "ch1_final.md", "Chapter_1_ZCAS.docx"),
     (CHAPTERS_DIR / "ch2_final.md", "Chapter_2_ZCAS.docx"),
     (CHAPTERS_DIR / "ch3_final.md", "Chapter_3_ZCAS.docx"),
+    (CHAPTERS_DIR / "ch4_final.md", "Chapter_4_ZCAS.docx"),
+    (CHAPTERS_DIR / "ch5_final.md", "Chapter_5_ZCAS.docx"),
     (CHAPTERS_DIR / "references_master.md", "References_ZCAS.docx"),
+    (APPENDICES_MD, "Appendices_ZCAS.docx"),
 ]
-COMBINED_OUT_NAME = "LuSE_DSS_Chapters_1_to_3_ZCAS.docx"
+COMBINED_OUT_NAME = "LuSE_DSS_Complete_Dissertation_ZCAS.docx"
 
 # ZCAS University layout settings
 PAGE_WIDTH_MM = 210
@@ -77,10 +90,28 @@ A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
 PIC_NS = "http://schemas.openxmlformats.org/drawingml/2006/picture"
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
-TABLE_CAPTION_RE = re.compile(r"^(Table\s+\d+\.)(\d+)(:\s*)(.+)$")
-FIGURE_CAPTION_RE = re.compile(r"^(Figure\s+\d+\.)(\d+)(:\s*)(.+)$")
+TABLE_CAPTION_RE = re.compile(r"^(Table\s+(?:\d+|[A-Z])\.)(\d+)(:\s*)(.+)$")
+FIGURE_CAPTION_RE = re.compile(r"^(Figure\s+(?:\d+|[A-Z])\.)(\d+)(:\s*)(.+)$")
 IEEE_REF_RE = re.compile(r"^\[\d+\]\s+")
-ALGO_TITLE_RE = re.compile(r"^Algorithm\s+\d+:")
+ALGO_TITLE_RE = re.compile(r"^(?:Algorithm\s+\d+|Listing\s+\d+\.\d+):")
+
+# Exact front-matter heading/title texts allowed to carry bold formatting
+ALLOWED_BOLD_FM_TEXTS: frozenset[str] = frozenset({
+    DISSERTATION_TITLE.upper(),
+    "JEREMIAH BANDA",
+    "ZCAS UNIVERSITY",
+    "SCHOOL OF COMPUTING, TECHNOLOGY AND APPLIED SCIENCES",
+    "BACHELOR OF SCIENCE IN CYBER SECURITY",
+    "LUSAKA, ZAMBIA",
+    "2026",
+    "DECLARATION",
+    "Supervisor Approval",
+    "ABSTRACT",
+    "ACKNOWLEDGEMENTS",
+    "TABLE OF CONTENTS",
+    "LIST OF TABLES",
+    "LIST OF FIGURES",
+})
 
 
 # =============================================================================
@@ -105,7 +136,6 @@ def find_pandoc() -> str:
         except OSError:
             continue
 
-    # Try refreshing PATH from Windows registry (User + Machine)
     try:
         import winreg  # type: ignore
 
@@ -251,7 +281,6 @@ def _append_field_runs(
 
 def _set_footer_page_number(footer) -> None:
     """Configure a clean bottom-center Times New Roman 12 pt PAGE field in `footer`."""
-    # Clear existing paragraphs cleanly
     for p in list(footer.paragraphs)[1:]:
         p._element.getparent().remove(p._element)
     p = footer.paragraphs[0] if footer.paragraphs else footer.add_paragraph()
@@ -270,7 +299,7 @@ def _clear_footer(footer) -> None:
         footer.paragraphs[0].text = ""
 
 
-def _add_paragraph_bottom_border(paragraph, color: str = "1B365D", sz: str = "12") -> None:
+def _add_paragraph_bottom_border(paragraph, color: str = "000000", sz: str = "12") -> None:
     pPr = paragraph._p.get_or_add_pPr()
     old = pPr.find(qn("w:pBdr"))
     if old is not None:
@@ -376,7 +405,7 @@ def build_zcas_reference_doc(ref_path: Path, pandoc_bin: str) -> None:
         keep_with_next=True,
     )
 
-    # Code / pseudocode style (strictly single-spaced, left-aligned, Consolas 9 pt)
+    # Code style (single-spaced, left-aligned, Consolas 9 pt)
     if "Source Code" not in doc.styles:
         sc_new = doc.styles.add_style("Source Code", WD_STYLE_TYPE.PARAGRAPH)
         sc_new.base_style = doc.styles["Normal"]
@@ -399,11 +428,19 @@ def build_zcas_reference_doc(ref_path: Path, pandoc_bin: str) -> None:
         vc.font.color.rgb = RGBColor(20, 24, 31)
         _set_rfonts(vc.element, CODE_FONT)
 
-    # Captions & block quotes
+    # Captions, block quotes, and crisp TOC/LOT/LOF styles
     for name in ("Image Caption", "Table Caption", "Caption"):
         _style_paragraph_style(
             doc, name, size_pt=10.5, bold=True, line_spacing=1.15,
             align=WD_ALIGN_PARAGRAPH.CENTER, space_before=4.0, space_after=8.0,
+        )
+    for toc_name in ("TOC 1", "TOC 2", "TOC 3", "Table of Figures"):
+        if toc_name not in doc.styles:
+            ts = doc.styles.add_style(toc_name, WD_STYLE_TYPE.PARAGRAPH)
+            ts.base_style = doc.styles["Normal"]
+        _style_paragraph_style(
+            doc, toc_name, size_pt=11.0, bold=False, line_spacing=1.15,
+            align=WD_ALIGN_PARAGRAPH.LEFT, space_before=0.0, space_after=2.0,
         )
     _style_paragraph_style(
         doc, "Block Text", size_pt=11.0, italic=True, line_spacing=1.15,
@@ -415,7 +452,8 @@ def build_zcas_reference_doc(ref_path: Path, pandoc_bin: str) -> None:
 
 
 # =============================================================================
-# Step 2: Insert ZCAS Front Matter (Cover, Declaration, Abstract, TOC, LOT, LOF)
+# Step 2: Insert ZCAS Front Matter (Outer Cover, Inner Title, Declaration,
+#         1-Page Single-Spaced Abstract, Acknowledgements, TOC, LOT, LOF)
 # =============================================================================
 def _insert_fm_para(
     anchor,
@@ -468,8 +506,56 @@ def _insert_zcas_front_matter(doc: Document) -> bool:
         return False
 
     # -------------------------------------------------------------------------
-    # PAGE 1 (Unnumbered Cover Page via different_first_page_header_footer=True)
+    # PAGE 1: OUTER COVER PAGE (Unnumbered via different_first_page_header_footer)
     # -------------------------------------------------------------------------
+    _insert_fm_para(
+        anchor, "ZCAS UNIVERSITY",
+        size_pt=16.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=36.0, space_after=48.0,
+    )
+    p_outer_top = _insert_fm_para(
+        anchor, "", size_pt=6.0, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.0, space_before=12.0, space_after=18.0,
+    )
+    _add_paragraph_bottom_border(p_outer_top, color="000000", sz="12")
+
+    _insert_fm_para(
+        anchor, DISSERTATION_TITLE.upper(),
+        size_pt=15.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=10.0, space_after=14.0,
+    )
+
+    p_outer_bot = _insert_fm_para(
+        anchor, "", size_pt=6.0, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.0, space_before=0.0, space_after=64.0,
+    )
+    _add_paragraph_bottom_border(p_outer_bot, color="000000", sz="12")
+
+    _insert_fm_para(
+        anchor, "By",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=12.0, space_after=8.0,
+    )
+    _insert_fm_para(
+        anchor, "JEREMIAH BANDA",
+        size_pt=14.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=0.0, space_after=96.0,
+    )
+    _insert_fm_para(
+        anchor, "ZCAS UNIVERSITY",
+        size_pt=13.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=12.0, space_after=6.0,
+    )
+    _insert_fm_para(
+        anchor, "2026",
+        size_pt=13.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=0.0, space_after=0.0,
+    )
+
+    # -------------------------------------------------------------------------
+    # PAGE 2: INNER TITLE PAGE (Exact ZCAS BSc Cyber Security submission wording)
+    # -------------------------------------------------------------------------
+    _insert_page_break(anchor)
     _insert_fm_para(
         anchor, "ZCAS UNIVERSITY",
         size_pt=16.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
@@ -481,70 +567,75 @@ def _insert_zcas_front_matter(doc: Document) -> bool:
         line_spacing=1.15, space_before=0.0, space_after=36.0,
     )
 
-    p_rule_top = _insert_fm_para(
+    p_inner_top = _insert_fm_para(
         anchor, "", size_pt=6.0, align=WD_ALIGN_PARAGRAPH.CENTER,
-        line_spacing=1.0, space_before=12.0, space_after=14.0,
+        line_spacing=1.0, space_before=6.0, space_after=14.0,
     )
-    _add_paragraph_bottom_border(p_rule_top, color="000000", sz="12")
+    _add_paragraph_bottom_border(p_inner_top, color="000000", sz="12")
 
     _insert_fm_para(
         anchor, DISSERTATION_TITLE.upper(),
-        size_pt=15.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+        size_pt=14.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
         line_spacing=1.5, space_before=6.0, space_after=10.0,
     )
 
-    p_rule_bot = _insert_fm_para(
+    p_inner_bot = _insert_fm_para(
         anchor, "", size_pt=6.0, align=WD_ALIGN_PARAGRAPH.CENTER,
-        line_spacing=1.0, space_before=0.0, space_after=36.0,
+        line_spacing=1.0, space_before=0.0, space_after=30.0,
     )
-    _add_paragraph_bottom_border(p_rule_bot, color="000000", sz="12")
+    _add_paragraph_bottom_border(p_inner_bot, color="000000", sz="12")
 
+    _insert_fm_para(
+        anchor, "By",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=0.0, space_after=4.0,
+    )
+    _insert_fm_para(
+        anchor, "JEREMIAH BANDA",
+        size_pt=13.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=0.0, space_after=4.0,
+    )
+    _insert_fm_para(
+        anchor, "Student Number: [Student Number]",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=0.0, space_after=28.0,
+    )
     _insert_fm_para(
         anchor,
         "A dissertation submitted to ZCAS University in partial fulfilment of the "
         "requirements for the award of the degree of",
-        size_pt=12.0, italic=True, align=WD_ALIGN_PARAGRAPH.CENTER,
-        line_spacing=1.5, space_before=6.0, space_after=6.0,
+        size_pt=12.0, bold=False, italic=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=0.0, space_after=6.0,
     )
     _insert_fm_para(
         anchor, "BACHELOR OF SCIENCE IN CYBER SECURITY",
         size_pt=13.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
-        line_spacing=1.5, space_before=0.0, space_after=42.0,
-    )
-
-    _insert_fm_para(
-        anchor, "By",
-        size_pt=12.0, align=WD_ALIGN_PARAGRAPH.CENTER,
-        line_spacing=1.5, space_before=0.0, space_after=4.0,
-    )
-    _insert_fm_para(
-        anchor, "Jeremiah Banda",
-        size_pt=13.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
-        line_spacing=1.5, space_before=0.0, space_after=6.0,
-    )
-    _insert_fm_para(
-        anchor, "Student ID: [Student ID]",
-        size_pt=12.0, align=WD_ALIGN_PARAGRAPH.CENTER,
-        line_spacing=1.5, space_before=0.0, space_after=24.0,
+        line_spacing=1.5, space_before=0.0, space_after=36.0,
     )
     _insert_fm_para(
         anchor, "Supervisor: [Supervisor Name]",
-        size_pt=12.0, align=WD_ALIGN_PARAGRAPH.CENTER,
-        line_spacing=1.5, space_before=0.0, space_after=48.0,
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=0.0, space_after=42.0,
     )
     _insert_fm_para(
-        anchor, "ZCAS University, Lusaka, Zambia",
+        anchor, "ZCAS UNIVERSITY",
+        size_pt=12.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=0.0, space_after=2.0,
+    )
+    _insert_fm_para(
+        anchor, "LUSAKA, ZAMBIA",
         size_pt=12.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
         line_spacing=1.5, space_before=0.0, space_after=4.0,
     )
     _insert_fm_para(
-        anchor, "[Date / Month, Year]",
-        size_pt=12.0, align=WD_ALIGN_PARAGRAPH.CENTER,
+        anchor, "2026",
+        size_pt=12.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
         line_spacing=1.5, space_before=0.0, space_after=0.0,
     )
 
     # -------------------------------------------------------------------------
-    # DECLARATION (Own clean page, Roman numeral ii)
+    # PAGE 3: DECLARATION (Name, Student Number, ZCAS text, Plagiarism Check,
+    #         Signature, Date, Supervisor Approval)
     # -------------------------------------------------------------------------
     _insert_page_break(anchor)
     _insert_fm_para(
@@ -553,112 +644,178 @@ def _insert_zcas_front_matter(doc: Document) -> bool:
         line_spacing=1.5, space_before=0.0, space_after=18.0,
     )
     _insert_fm_para(
+        anchor, "Name: Jeremiah Banda",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.LEFT,
+        line_spacing=1.5, space_before=0.0, space_after=4.0,
+    )
+    _insert_fm_para(
+        anchor, "Student Number: [Student Number]",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.LEFT,
+        line_spacing=1.5, space_before=0.0, space_after=16.0,
+    )
+    _insert_fm_para(
         anchor,
-        f'I, Jeremiah Banda (Student ID: [Student ID]), hereby declare that this dissertation '
-        f'entitled "{DISSERTATION_TITLE}" is my original work submitted in partial fulfilment '
-        f'of the requirements for the award of the Bachelor of Science in Cyber Security degree '
-        f'at ZCAS University. All secondary sources, empirical market archives, statutory '
-        f'instruments, and open-source software libraries consulted in this study have been '
-        f'duly acknowledged in IEEE citation format. This work has not previously been '
-        f'submitted, in whole or in part, for any other degree or professional qualification '
-        f'at this or any other institution.',
-        size_pt=12.0, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
-        line_spacing=1.5, space_before=0.0, space_after=24.0,
+        f'I hereby declare that this dissertation entitled "{DISSERTATION_TITLE}" is my '
+        f'own original work submitted to ZCAS University in partial fulfilment of the '
+        f'requirements for the award of the degree of Bachelor of Science in Cyber Security. '
+        f'All published works, primary Lusaka Securities Exchange market archives, Zambian '
+        f'statutes, and open-source software libraries consulted in this study have been '
+        f'properly acknowledged in IEEE citation style. This work has not been submitted '
+        f'previously, in whole or in part, for any other degree, diploma, or professional '
+        f'qualification at ZCAS University or any other institution.',
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
+        line_spacing=1.5, space_before=0.0, space_after=18.0,
     )
     _insert_fm_para(
-        anchor, "Student Name: Jeremiah Banda",
-        size_pt=12.0, bold=True, align=WD_ALIGN_PARAGRAPH.LEFT,
-        line_spacing=1.5, space_before=6.0, space_after=6.0,
+        anchor, "Plagiarism Check: ______ %",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.LEFT,
+        line_spacing=1.5, space_before=0.0, space_after=12.0,
     )
     _insert_fm_para(
-        anchor, "Student ID: [Student ID]",
-        size_pt=12.0, align=WD_ALIGN_PARAGRAPH.LEFT,
-        line_spacing=1.5, space_before=0.0, space_after=6.0,
-    )
-    _insert_fm_para(
-        anchor, "Signature: _______________________________     Date: [Date]",
-        size_pt=12.0, align=WD_ALIGN_PARAGRAPH.LEFT,
-        line_spacing=1.5, space_before=6.0, space_after=24.0,
+        anchor, "Signature: _______________________________     Date: _____________________",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.LEFT,
+        line_spacing=1.5, space_before=4.0, space_after=28.0,
     )
     _insert_fm_para(
         anchor, "Supervisor Approval",
         size_pt=12.0, bold=True, align=WD_ALIGN_PARAGRAPH.LEFT,
-        line_spacing=1.5, space_before=6.0, space_after=6.0,
+        line_spacing=1.5, space_before=6.0, space_after=8.0,
+    )
+    _insert_fm_para(
+        anchor,
+        "I confirm that this dissertation was prepared under my supervision and is approved "
+        "for submission to ZCAS University for examination.",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
+        line_spacing=1.5, space_before=0.0, space_after=12.0,
     )
     _insert_fm_para(
         anchor, "Supervisor Name: [Supervisor Name]",
-        size_pt=12.0, align=WD_ALIGN_PARAGRAPH.LEFT,
-        line_spacing=1.5, space_before=0.0, space_after=6.0,
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.LEFT,
+        line_spacing=1.5, space_before=0.0, space_after=8.0,
     )
     _insert_fm_para(
-        anchor, "Signature: _______________________________     Date: [Date]",
-        size_pt=12.0, align=WD_ALIGN_PARAGRAPH.LEFT,
-        line_spacing=1.5, space_before=6.0, space_after=0.0,
+        anchor, "Signature: _______________________________     Date: _____________________",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.LEFT,
+        line_spacing=1.5, space_before=4.0, space_after=0.0,
     )
 
     # -------------------------------------------------------------------------
-    # ABSTRACT (Own clean page, Roman numeral iii)
+    # PAGE 4: ABSTRACT (STRICTLY ONE PAGE ONLY, Times New Roman 12 pt,
+    #         SINGLE SPACING = 1.0, plain English, zero bold in body, zero URLs)
     # -------------------------------------------------------------------------
     _insert_page_break(anchor)
     _insert_fm_para(
         anchor, "ABSTRACT",
         size_pt=14.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
-        line_spacing=1.5, space_before=0.0, space_after=14.0,
+        line_spacing=1.0, space_before=0.0, space_after=10.0,
     )
     _insert_fm_para(
         anchor,
-        "Retail participation on the Lusaka Securities Exchange (LuSE) remains shallow despite "
-        "rapid growth in mobile trading registrations, leaving first-time Zambian investors "
-        "exposed to thin-trading risk, fragmented market bulletins, behavioural biases, and "
-        "roughly 3%–4% round-trip transaction costs over a T+3 settlement cycle. Existing "
-        "commercial AI stock-ranking platforms exclude Zambia and rely on foreign analyst or "
-        "social-media feeds, while published African forecasting studies largely stop at offline "
-        "raw-price scripts without transaction-cost testing or beginner-friendly explanations.",
-        size_pt=12.0, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
-        line_spacing=1.5, space_before=0.0, space_after=6.0,
+        "Ordinary retail participation on the Lusaka Securities Exchange (LuSE) remains low "
+        "despite growing smartphone trading sign-ups, because 53.9% of Zambian adults lack "
+        "foundational financial literacy while local webpages display raw daily prices without "
+        "plain-language risk context. First-time savers therefore face three compounding "
+        "hazards: thin trading that leaves stale closing prices unchanged for days, impulsive "
+        "buying driven by short-term rallies, and roughly 3% to 4% round-trip brokerage fees "
+        "over a three-business-day (T+3) settlement cycle. Foreign artificial-intelligence "
+        "stock platforms exclude Zambia behind foreign-currency paywalls, whereas regional "
+        "African academic scripts stop at offline mathematical errors without beginner web "
+        "interfaces or after-fee testing.",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
+        line_spacing=1.0, space_before=0.0, space_after=6.0,
     )
     _insert_fm_para(
         anchor,
-        "Following the Design Science Research Methodology (DSRM) paired with Iterative "
-        "Prototyping, this study designs and develops a lightweight, zero-cost, zero-PII "
-        "investment decision-support prototype using Python, SQLite, and Streamlit, backed by "
-        "offline model benchmarking in Google Colab. Auditing 1,030 archived Stockbrokers Zambia "
-        "Daily Market Bulletins yielded 1,028 parsed files and 1,022 continuous post-March-2019 "
-        "trading days (8,176 rows across eight locked Tier 1 ZMW Main Board counters), structured "
-        "within a normalized Two-Tier SQLite schema enforcing point-in-time joins "
-        "(published_date <= trade_date) for display-only corporate filings. A leakage-free "
-        "22-feature pipeline feeds an offline chronological bake-off of tree ensembles and "
-        "compact PyTorch sequence models targeting multi-day percentage returns, exporting a "
-        "20-day PyTorch_GRU model (seq_len = 15) with Platt calibration into a sidebar-free "
-        "multi-page Streamlit interface offering traffic-light risk signals, top four "
-        "plain-English drivers, session-based thin-liquidity overrides, a K1–K100,000 whole-share "
-        "ZMW fee simulator, and statutory compliance under Zambia's Securities Act (2016/2022) "
-        "and Data Protection Act (2021). [Empirical Chapter 4 chronological benchmark, net-of-cost "
-        "backtesting, and heuristic usability results will be integrated upon completion of Chapter 4.]",
-        size_pt=12.0, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
-        line_spacing=1.5, space_before=0.0, space_after=10.0,
+        "Guided by Design Science Research Methodology and Iterative Prototyping, this study "
+        "designs, secures, deploys, and candidly evaluates a free, zero-login decision-support "
+        "web application built with Python, SQLite, and Streamlit Community Cloud (hosted link "
+        "in Appendix A), supported by offline Google Colab model benchmarking and automated "
+        "weekday updates from the exchange's public daily table. Auditing 1,030 archived "
+        "Stockbrokers Zambia bulletins parsed 1,028 files (99.81%) and established 1,022 "
+        "continuous post-March-2019 trading days (8,176 daily records) across Zambia's eight "
+        "most liquid Kwacha Main Board counters (Tier 1), paired with 16 descriptive-only "
+        "counters (Tier 2, with machine-learning predictions strictly withheld and US-dollar "
+        "REIZUSD labelled in USD) inside a normalized six-table SQLite database enforcing "
+        "publication-date joins and clean broker-ratio fallback. Security follows a "
+        "proportionate CIA Triad and STRIDE architecture prioritizing data integrity and "
+        "availability while eliminating personal-data storage under Zambia's Data Protection "
+        "Act (2021): HTTPS/TLS transport, read-only parameterized queries, bounded user "
+        "inputs, weight-only PyTorch loading blocking OWASP A08 pickle code execution, "
+        "SHA-256 holiday deduplication, and automated 30% single-day price-jump quarantine, "
+        "while purposefully omitting unnecessary user logins and at-rest encryption of public "
+        "prices.",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
+        line_spacing=1.0, space_before=0.0, space_after=6.0,
     )
-    p_kw = anchor.insert_paragraph_before("")
-    p_kw.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    p_kw.paragraph_format.line_spacing = 1.5
-    p_kw.paragraph_format.space_before = Pt(4)
-    p_kw.paragraph_format.space_after = Pt(0)
-    r_lbl = p_kw.add_run("Keywords: ")
-    r_lbl.font.name = BODY_FONT
-    r_lbl.font.size = Pt(12)
-    r_lbl.font.bold = True
-    _set_rfonts(r_lbl._r, BODY_FONT)
-    r_vals = p_kw.add_run(
-        "Lusaka Securities Exchange (LuSE), Investment Decision Support System, Deep Learning, "
-        "PyTorch GRU, Frontier Markets, Thin Trading, Explainable AI, Streamlit, SQLite."
+    _insert_fm_para(
+        anchor,
+        "Empirical evaluation showed pervasive thin trading (61.94% to 88.85% zero-return "
+        "days inside Tier 1) and confirmed that four plain-English indicators—buying pressure, "
+        "price stability, price versus 20-day average, and relative trading volume—provide "
+        "82.35% of the deployed 20-day PyTorch GRU model's decision signal. Selected strictly "
+        "on unseen validation ranking skill (ROC AUC 0.6560; Brier 0.2074), the compact GRU "
+        "beat the Majority baseline (Test AUC 0.5495 vs. 0.5000) and heavier LSTM (0.4981), "
+        "while controlled universe ablation proved full-board training hurts 7 of 8 liquid "
+        "stocks via Simpson's Paradox flat prices and 35.0% unexecutable buy signals. "
+        "Candidly, after 3.5% round-trip fees, active signals (+0.70% GRU; +10.61% Random "
+        "Forest) trailed passive Buy-and-Hold (+45.80%) during the 2025–2026 rally while "
+        "limiting drawdowns and exposing how rapid 5-day trading loses 62.21 percentage points "
+        "to fees. All 20 of 20 executed automated software and security tests passed (1 "
+        "optional fixture skipped) alongside five passing Jakob Nielsen heuristic walkthroughs, "
+        "proving the tool's core value as an honest, risk-aware educational aid for Zambian "
+        "beginners.",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
+        line_spacing=1.0, space_before=0.0, space_after=8.0,
     )
-    r_vals.font.name = BODY_FONT
-    r_vals.font.size = Pt(12)
-    r_vals.font.italic = True
-    _set_rfonts(r_vals._r, BODY_FONT)
+    _insert_fm_para(
+        anchor,
+        "Keywords: Lusaka Securities Exchange (LuSE), Investment Decision Support System, "
+        "Deep Learning, PyTorch GRU, Thin Trading, Plain-English Explainability, "
+        "Cybersecurity, Zero-PII Architecture, SQLite, Zambia.",
+        size_pt=12.0, bold=False, italic=True, align=WD_ALIGN_PARAGRAPH.LEFT,
+        line_spacing=1.0, space_before=2.0, space_after=0.0,
+    )
 
     # -------------------------------------------------------------------------
-    # TABLE OF CONTENTS (Own clean page, native Word field)
+    # PAGE 5: ACKNOWLEDGEMENTS (Dedicated page)
+    # -------------------------------------------------------------------------
+    _insert_page_break(anchor)
+    _insert_fm_para(
+        anchor, "ACKNOWLEDGEMENTS",
+        size_pt=14.0, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+        line_spacing=1.5, space_before=0.0, space_after=16.0,
+    )
+    _insert_fm_para(
+        anchor,
+        "First and foremost, I thank Almighty God for strength, clarity, and perseverance "
+        "throughout my undergraduate studies and the completion of this dissertation.",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
+        line_spacing=1.5, space_before=0.0, space_after=8.0,
+    )
+    _insert_fm_para(
+        anchor,
+        "I extend my sincere gratitude to my project supervisor, [Supervisor Name], for "
+        "patient academic guidance, constructive feedback, and insistence on rigorous "
+        "empirical honesty and secure system design from the initial proposal through final "
+        "evaluation. I am also grateful to the lecturers and staff of the School of "
+        "Computing, Technology and Applied Sciences at ZCAS University for equipping me with "
+        "the cybersecurity, software engineering, and analytical foundations that made this "
+        "project possible.",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
+        line_spacing=1.5, space_before=0.0, space_after=8.0,
+    )
+    _insert_fm_para(
+        anchor,
+        "My deepest appreciation goes to my family for their unwavering encouragement, "
+        "prayers, and sacrifices throughout my degree programme. Finally, I thank my friends "
+        "and classmates for their camaraderie, thoughtful discussions, and support during "
+        "long hours of research, coding, and testing.",
+        size_pt=12.0, bold=False, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
+        line_spacing=1.5, space_before=0.0, space_after=0.0,
+    )
+
+    # -------------------------------------------------------------------------
+    # PAGE 6: TABLE OF CONTENTS (Native Word field)
     # -------------------------------------------------------------------------
     _insert_page_break(anchor)
     _insert_fm_para(
@@ -674,7 +831,7 @@ def _insert_zcas_front_matter(doc: Document) -> bool:
         p_toc,
         'TOC \\o "1-3" \\h \\z \\u',
         cached_text=(
-            "[Table of Contents — opens automatically updated in Microsoft Word, "
+            "[Table of Contents — updates automatically in Microsoft Word, "
             "or right-click and select 'Update Field'.]"
         ),
         size_pt=11.0,
@@ -684,7 +841,7 @@ def _insert_zcas_front_matter(doc: Document) -> bool:
     )
 
     # -------------------------------------------------------------------------
-    # LIST OF TABLES (Own clean page, native Word field)
+    # PAGE 7: LIST OF TABLES (Native Word field)
     # -------------------------------------------------------------------------
     _insert_page_break(anchor)
     _insert_fm_para(
@@ -700,7 +857,7 @@ def _insert_zcas_front_matter(doc: Document) -> bool:
         p_lot,
         'TOC \\h \\z \\c "Table"',
         cached_text=(
-            "[List of Tables — opens automatically updated in Microsoft Word, "
+            "[List of Tables — updates automatically in Microsoft Word, "
             "or right-click and select 'Update Field'.]"
         ),
         size_pt=11.0,
@@ -710,7 +867,7 @@ def _insert_zcas_front_matter(doc: Document) -> bool:
     )
 
     # -------------------------------------------------------------------------
-    # LIST OF FIGURES (Own clean page, native Word field)
+    # PAGE 8: LIST OF FIGURES (Native Word field)
     # -------------------------------------------------------------------------
     _insert_page_break(anchor)
     _insert_fm_para(
@@ -726,7 +883,7 @@ def _insert_zcas_front_matter(doc: Document) -> bool:
         p_lof,
         'TOC \\h \\z \\c "Figure"',
         cached_text=(
-            "[List of Figures — opens automatically updated in Microsoft Word, "
+            "[List of Figures — updates automatically in Microsoft Word, "
             "or right-click and select 'Update Field'.]"
         ),
         size_pt=11.0,
@@ -735,7 +892,10 @@ def _insert_zcas_front_matter(doc: Document) -> bool:
         dirty=True,
     )
 
-    # Remove the placeholder anchor paragraph cleanly
+    # Page break right before List of Abbreviations (which follows anchor in FM section)
+    _insert_page_break(anchor)
+
+    # Remove placeholder anchor cleanly
     anchor._element.getparent().remove(anchor._element)
     return True
 
@@ -814,14 +974,12 @@ def _apply_code_para_styling(p, *, is_first: bool, is_last: bool) -> None:
         run.font.italic = False
         run.font.color.rgb = RGBColor(31, 35, 40)
         _set_rfonts(run._r, CODE_FONT)
-        # Ensure whitespace is strictly preserved
         for t in run._r.findall(qn("w:t")):
             t.set(qn("xml:space"), "preserve")
 
 
 def _format_code_blocks(doc: Document) -> None:
     """Split any single-paragraph Pandoc code blocks into multi-line paragraphs and style cleanly."""
-    # Pass 1: expand any code paragraph containing <w:br/> or newlines into one paragraph per line
     for p in list(doc.paragraphs):
         if not _is_code_paragraph(p):
             continue
@@ -835,13 +993,11 @@ def _format_code_blocks(doc: Document) -> None:
                     t.set(qn("xml:space"), "preserve")
             p._element.getparent().remove(p._element)
         else:
-            # Ensure blank lines inside multi-paragraph code blocks still render with height
             if p.text == "":
                 r = p.add_run(" ")
                 for t in r._r.findall(qn("w:t")):
                     t.set(qn("xml:space"), "preserve")
 
-    # Pass 2: group consecutive code paragraphs and apply uniform shaded box styling
     paras = list(doc.paragraphs)
     n = len(paras)
     i = 0
@@ -854,7 +1010,6 @@ def _format_code_blocks(doc: Document) -> None:
             i += 1
         end = i - 1
 
-        # Keep preceding Algorithm title attached to the code block
         if start > 0 and ALGO_TITLE_RE.match(paras[start - 1].text.strip()):
             paras[start - 1].paragraph_format.keep_with_next = True
             paras[start - 1].paragraph_format.space_before = Pt(10)
@@ -868,30 +1023,39 @@ def _format_code_blocks(doc: Document) -> None:
             )
 
 
-def _format_headings_and_rules(doc: Document) -> None:
-    """Style Heading 1-4 cleanly, ensure each chapter starts on a new page, strip bare HR dividers."""
-    seen_h1 = False
+def _format_headings_and_rules(doc: Document, *, has_front_matter: bool = False) -> None:
+    """Style Heading 1-4 cleanly, ensure chapters start on new pages without blank pages, strip bare HR rules."""
+    seen_body_h1 = False
     for p in list(doc.paragraphs):
         style_name = (p.style.name if p.style else "") or ""
 
-        # Remove empty markdown horizontal-rule paragraphs (`---`) so chapters stay visually consistent
+        # Remove empty markdown horizontal-rule paragraphs (`---`)
         if p.text.strip() == "" and not p._p.findall(f".//{{{W_NS}}}drawing"):
             pPr = p._p.find(qn("w:pPr"))
             if pPr is not None and pPr.find(qn("w:pBdr")) is not None and pPr.find(qn("w:sectPr")) is None:
-                # Only remove horizontal-rule paragraphs (no page break, no runs with text)
                 if not p._p.findall(f".//{{{W_NS}}}br") and not p._p.findall(f".//{{{W_NS}}}fldChar"):
                     p._element.getparent().remove(p._element)
                     continue
 
         if style_name == "Heading 1":
+            upper_txt = p.text.strip().upper()
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.keep_with_next = True
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(12)
             p.paragraph_format.line_spacing = 1.5
-            # Start every subsequent chapter (Chapter 2, Chapter 3, References) on a new page
-            p.paragraph_format.page_break_before = seen_h1
-            seen_h1 = True
+
+            if has_front_matter and upper_txt.startswith("LIST OF ABBREVIATIONS"):
+                # Already preceded by explicit page break after List of Figures
+                p.paragraph_format.page_break_before = False
+            elif has_front_matter and upper_txt.startswith("CHAPTER 1:"):
+                # Already preceded by Next-Page Section Break from Front Matter
+                p.paragraph_format.page_break_before = False
+                seen_body_h1 = True
+            else:
+                p.paragraph_format.page_break_before = seen_body_h1
+                seen_body_h1 = True
+
             for r in p.runs:
                 r.text = r.text.upper()
                 r.font.name = BODY_FONT
@@ -931,7 +1095,6 @@ def _rebuild_seq_caption(
     space_after: float,
 ) -> None:
     """Rebuild a Table/Figure caption paragraph with a real Word SEQ field so LOT/LOF auto-populate."""
-    # Clear existing runs cleanly while preserving pPr
     for child in list(p._p):
         if child.tag != qn("w:pPr"):
             p._p.remove(child)
@@ -985,7 +1148,6 @@ def _format_tables_and_captions(doc: Document) -> None:
     """Auto-fit tables to 6.0 in with clean ZCAS borders, shading, cantSplit, and SEQ Table captions."""
     seen_table_chapters: set[str] = set()
 
-    # Format every `Table X.Y:` caption paragraph above tables
     for p in doc.paragraphs:
         txt = p.text.strip()
         m = TABLE_CAPTION_RE.match(txt)
@@ -1010,13 +1172,15 @@ def _format_tables_and_captions(doc: Document) -> None:
             space_after=4.0,
         )
 
-    # Format every table
     total_dxa = int(round(CONTENT_WIDTH_IN * 1440))  # 8640 dxa = 6.0 in
     for table in doc.tables:
         table.autofit = False
         tblPr = table._tbl.tblPr
+        num_cols = len(table.columns)
+        is_wide = num_cols >= 9
+        cell_font_pt = 8.5 if is_wide else 10.0
+        lr_mar = "50" if is_wide else "85"
 
-        # Fixed total width = 6.0 in, centered (inserted in exact CT_TblPr schema order)
         for tag in ("w:tblW", "w:tblLayout", "w:tblBorders", "w:tblCellMar", "w:jc"):
             old = tblPr.find(qn(tag))
             if old is not None:
@@ -1053,17 +1217,15 @@ def _format_tables_and_captions(doc: Document) -> None:
             tblPr,
             parse_xml(
                 f'<w:tblCellMar {nsdecls("w")}>'
-                '  <w:top w:w="60" w:type="dxa"/>'
-                '  <w:bottom w:w="60" w:type="dxa"/>'
-                '  <w:left w:w="85" w:type="dxa"/>'
-                '  <w:right w:w="85" w:type="dxa"/>'
+                '  <w:top w:w="55" w:type="dxa"/>'
+                '  <w:bottom w:w="55" w:type="dxa"/>'
+                f'  <w:left w:w="{lr_mar}" w:type="dxa"/>'
+                f'  <w:right w:w="{lr_mar}" w:type="dxa"/>'
                 "</w:tblCellMar>"
             ),
             ("tblLook",),
         )
 
-        # Compute clean proportional column widths based on text density
-        num_cols = len(table.columns)
         col_weights = [1.0] * num_cols
         for c_idx in range(num_cols):
             lengths = []
@@ -1074,16 +1236,14 @@ def _format_tables_and_captions(doc: Document) -> None:
                 p75 = sorted(lengths)[int(0.75 * (len(lengths) - 1))]
                 hdr_len = lengths[0]
                 score = max(hdr_len * 0.9, p75 ** 0.68)
-                col_weights[c_idx] = max(score, 6.0)
+                col_weights[c_idx] = max(score, 5.0 if is_wide else 6.0)
         w_sum = sum(col_weights)
-        min_col = max(int(total_dxa * 0.085), 720)  # >= 0.50 in per column
+        min_col = 520 if is_wide else max(int(total_dxa * 0.085), 720)
         raw_widths = [max(min_col, int(total_dxa * (wt / w_sum))) for wt in col_weights]
-        # Normalize so sum == total_dxa exactly
         scale = total_dxa / sum(raw_widths)
         col_widths = [int(round(w * scale)) for w in raw_widths]
         col_widths[-1] += total_dxa - sum(col_widths)
 
-        # Update <w:tblGrid>
         old_grid = table._tbl.find(qn("w:tblGrid"))
         if old_grid is not None:
             table._tbl.remove(old_grid)
@@ -1096,10 +1256,8 @@ def _format_tables_and_captions(doc: Document) -> None:
 
         for r_idx, row in enumerate(table.rows):
             trPr = row._tr.get_or_add_trPr()
-            # Prevent every row from splitting mid-sentence across pages
             if trPr.find(qn("w:cantSplit")) is None:
                 trPr.append(OxmlElement("w:cantSplit"))
-            # Repeat header row across page breaks
             if r_idx == 0 and trPr.find(qn("w:tblHeader")) is None:
                 trPr.append(OxmlElement("w:tblHeader"))
 
@@ -1137,10 +1295,12 @@ def _format_tables_and_captions(doc: Document) -> None:
                     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
                     for run in p.runs:
                         run.font.name = BODY_FONT
-                        run.font.size = Pt(10.0)
+                        run.font.size = Pt(cell_font_pt)
                         run.font.color.rgb = RGBColor(0, 0, 0)
                         if r_idx == 0:
                             run.font.bold = True
+                        else:
+                            run.font.bold = False
                         _set_rfonts(run._r, BODY_FONT)
 
 
@@ -1170,14 +1330,12 @@ def _format_figures_and_captions(doc: Document) -> None:
                 if cx <= 0 or cy <= 0:
                     continue
 
-                # Scale cleanly to fill up to 6.0 in wide while strictly respecting 6.8 in max height
                 scale = min(max_w_emu / cx, max_h_emu / cy)
                 new_cx = int(round(cx * scale))
                 new_cy = int(round(cy * scale))
                 extent.set("cx", str(new_cx))
                 extent.set("cy", str(new_cy))
 
-                # Sync inner <a:ext> inside <pic:spPr><a:xfrm> so Word doesn't crop or distort
                 for pic_sppr in drawing.findall(f".//{{{PIC_NS}}}spPr"):
                     a_ext = pic_sppr.find(f".//{{{A_NS}}}ext")
                     if a_ext is not None:
@@ -1253,6 +1411,62 @@ def _enforce_body_typography(doc: Document) -> None:
                 _set_rfonts(r._r, BODY_FONT)
 
 
+def _run_is_bold(run) -> bool:
+    if run.font.bold is True:
+        return True
+    rPr = run._r.find(qn("w:rPr"))
+    if rPr is not None:
+        b = rPr.find(qn("w:b"))
+        if b is not None:
+            val = b.get(qn("w:val"))
+            if val is None or val.lower() not in ("0", "false", "off"):
+                return True
+    return False
+
+
+def _verify_zero_body_bold(doc: Document, label: str) -> None:
+    """Programmatic safeguard verifying ZERO bold runs exist in body paragraphs, list items, or table data cells."""
+    violations: list[str] = []
+
+    for idx, p in enumerate(doc.paragraphs):
+        txt = p.text.strip()
+        if not txt:
+            continue
+        style_name = (p.style.name if p.style else "") or ""
+        # Allowed bold elements: Headings 1-4, Table/Figure captions, and explicit Front Matter titles/headings
+        if (
+            style_name.startswith("Heading")
+            or TABLE_CAPTION_RE.match(txt)
+            or FIGURE_CAPTION_RE.match(txt)
+            or txt in ALLOWED_BOLD_FM_TEXTS
+        ):
+            continue
+        for r in p.runs:
+            if r.text.strip() and _run_is_bold(r):
+                violations.append(
+                    f"Paragraph #{idx} (style={style_name!r}): bold run {r.text.strip()[:60]!r} in {txt[:90]!r}"
+                )
+
+    for t_idx, table in enumerate(doc.tables):
+        for r_idx, row in enumerate(table.rows):
+            if r_idx == 0:
+                continue  # Header row bold is standard ZCAS table formatting
+            for c_idx, cell in enumerate(row.cells):
+                for p in cell.paragraphs:
+                    for r in p.runs:
+                        if r.text.strip() and _run_is_bold(r):
+                            violations.append(
+                                f"Table #{t_idx + 1} row {r_idx + 1} col {c_idx + 1}: bold run {r.text.strip()[:50]!r}"
+                            )
+
+    if violations:
+        details = "\n  - ".join(violations[:15])
+        raise RuntimeError(
+            f"ZERO-BOLD SAFEGUARD FAILED for {label}: found {len(violations)} bold run(s) "
+            f"inside body/list/table-data text:\n  - {details}"
+        )
+
+
 def _configure_sections_and_page_numbers(doc: Document, *, has_front_matter: bool) -> None:
     """Configure A4 margins and page numbering for front matter (Roman) and body (Arabic)."""
     for section in doc.sections:
@@ -1262,13 +1476,13 @@ def _configure_sections_and_page_numbers(doc: Document, *, has_front_matter: boo
         fm_sec = doc.sections[0]
         body_sec = doc.sections[1]
 
-        # Front matter: cover page unnumbered, Declaration..LOF lowercase Roman numerals
+        # Front matter: outer cover unnumbered, inner title..abbreviations lowercase Roman numerals
         fm_sec.different_first_page_header_footer = True
         _clear_footer(fm_sec.first_page_footer)
         _set_footer_page_number(fm_sec.footer)
         _set_section_pg_num_type(fm_sec, fmt="lowerRoman", start=1)
 
-        # Body (Chapters 1-3 + References): Arabic 1, 2, 3... starting on Page 1 of Chapter 1
+        # Body (Chapters 1-5 + References + Appendices): Arabic 1, 2, 3... starting on Page 1 of Chapter 1
         body_sec.different_first_page_header_footer = False
         body_sec.footer.is_linked_to_previous = False
         body_sec.header.is_linked_to_previous = False
@@ -1288,7 +1502,7 @@ def post_process_docx(docx_path: Path, *, add_front_matter: bool = False) -> Non
     if add_front_matter:
         has_fm = _insert_zcas_front_matter(doc)
 
-    _format_headings_and_rules(doc)
+    _format_headings_and_rules(doc, has_front_matter=has_fm)
     _format_code_blocks(doc)
     _format_tables_and_captions(doc)
     _format_figures_and_captions(doc)
@@ -1296,6 +1510,7 @@ def post_process_docx(docx_path: Path, *, add_front_matter: bool = False) -> Non
     _enforce_body_typography(doc)
     _configure_sections_and_page_numbers(doc, has_front_matter=has_fm)
     _enable_update_fields_on_open(doc)
+    _verify_zero_body_bold(doc, label=docx_path.name)
 
     doc.save(docx_path)
 
@@ -1325,7 +1540,7 @@ def run_pandoc(
         "--syntax-highlighting=none",
         f"--lua-filter={lua_filter_path}",
         f"--reference-doc={ref_path}",
-        f"--resource-path=.;{ROOT};{CHAPTERS_DIR};{ROOT / 'figures'}",
+        f"--resource-path=.;{ROOT};{CHAPTERS_DIR};{ROOT / 'figures'};{ROOT / 'experiments' / 'universe_ablation' / 'figures'}",
     ]
     subprocess.run(cmd, check=True, cwd=str(ROOT))
     post_process_docx(out_docx, add_front_matter=add_front_matter)
@@ -1334,10 +1549,11 @@ def run_pandoc(
 def main() -> None:
     pandoc_bin = find_pandoc()
 
-    missing = [str(md) for md, _ in CHAPTER_SPECS if not md.is_file()]
+    required_files = [ABBREV_MD, *(md for md, _ in CHAPTER_SPECS)]
+    missing = [str(md) for md in required_files if not md.is_file()]
     if missing:
         sys.exit(
-            "ERROR: Missing chapter Markdown files:\n  - "
+            "ERROR: Missing required Markdown files:\n  - "
             + "\n  - ".join(missing)
         )
 
@@ -1350,15 +1566,21 @@ def main() -> None:
         lua_filter_path = Path(lf.name)
 
     try:
-        # 1. Export each individual chapter / references file
-        for md_path, out_name in CHAPTER_SPECS:
+        # 1. Export each individual chapter / references / appendices / abbreviations file
+        individual_specs = [(ABBREV_MD, "Abbreviations_Definitions_ZCAS.docx"), *CHAPTER_SPECS]
+        for md_path, out_name in individual_specs:
             out_path = OUT_DIR / out_name
             run_pandoc(md_path, out_path, REF_DOC, pandoc_bin, lua_filter_path, add_front_matter=False)
-            print(f"Exported: {out_path.relative_to(ROOT)}")
+            print(f"Exported: {out_path.relative_to(ROOT)} [zero-bold verified]")
 
-        # 2. Export combined ZCAS dissertation with Front Matter + Section Break + Chapters 1-3 + References
+        # 2. Export combined ZCAS dissertation:
+        #    Front Matter (Outer Cover..LOF + Abbreviations/Definitions)
+        #    -> Next-Page Section Break (Arabic Page 1)
+        #    -> Chapters 1-5 + References + Appendices A-B
+        abbrev_md = ABBREV_MD.read_text(encoding="utf-8").strip()
         front_matter_prefix = (
             f"{FRONT_MATTER_ANCHOR}\n\n"
+            f"{abbrev_md}\n\n"
             "```{=openxml}\n"
             '<w:p><w:pPr><w:sectPr><w:type w:val="nextPage"/></w:sectPr></w:pPr></w:p>\n'
             "```\n\n"
@@ -1372,8 +1594,16 @@ def main() -> None:
 
         try:
             combined_out = OUT_DIR / COMBINED_OUT_NAME
-            run_pandoc(tmp_path, combined_out, REF_DOC, pandoc_bin, lua_filter_path, add_front_matter=True)
-            print(f"Exported combined dissertation: {combined_out.relative_to(ROOT)}")
+            try:
+                run_pandoc(tmp_path, combined_out, REF_DOC, pandoc_bin, lua_filter_path, add_front_matter=True)
+                print(f"Exported combined dissertation: {combined_out.relative_to(ROOT)} [zero-bold verified]")
+            except (PermissionError, subprocess.CalledProcessError) as exc:
+                fallback_out = OUT_DIR / COMBINED_OUT_NAME.replace(".docx", "_updated.docx")
+                run_pandoc(tmp_path, fallback_out, REF_DOC, pandoc_bin, lua_filter_path, add_front_matter=True)
+                print(
+                    f"Notice: {combined_out.name} is open/locked ({exc}); "
+                    f"exported combined dissertation to {fallback_out.relative_to(ROOT)} [zero-bold verified]"
+                )
         finally:
             tmp_path.unlink(missing_ok=True)
     finally:
