@@ -5,6 +5,8 @@ env/
 __pycache__/
 *.py[cod]
 *$py.class
+LuSE_DSS_Chapters_1-5_Blocks_Under_3000_Words/
+
 
 # Testing & linter caches
 .pytest_cache/
@@ -41,3 +43,10 @@ Thumbs.db
 PROJECT_BREIF.md
 PROTOTYPE_SPEC.md
 zcas_reference.docx
+scripts/update_word_fields_and_export_pdf.py
+scripts/assemble_user_blocks.py
+scripts/verify_dissertation_build.py
+scripts/restore_dissertation_formatting.py
+scripts/build_zcas_docx.py
+scripts/build_zcas_docx.py
+scripts/build_zcas_docx.py
