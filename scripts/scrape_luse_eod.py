@@ -2,11 +2,18 @@
 
 Targets ``https://luse.co.zm/market-data/`` (override via ``--url`` or
 ``LUSE_MARKET_URL``, or ``--html-file`` for offline testing) and parses
-``<table id="tablepress-3">`` strictly by positional cell index
-(``column-1``..``column-11``, ignoring untitled ``column-12`` and header
-markup quirks such as LuSE's malformed ``<span <strong="">`` tag in column 5).
+``<table id="tablepress-3">`` using its verified 11-column LuSE layout
+(``column-1`` Security, ``column-2`` ISIN code, ``column-3`` Closing Price (ZMW),
+``column-4`` Price Change, ``column-5`` Trades, ``column-6`` Volume Traded,
+``column-7`` Value Traded (ZMW), ``column-8``..``column-11`` Best Bid/Ask book;
+ignoring untitled ``column-12``).
 
 Key safeguards:
+* Validates ``<thead>`` column headers against expected semantic roles before
+  parsing any row and fails closed (``ValueError``) on header shifts so
+  ``Trades`` (or any non-price column) can never be written to ``close_zmw``,
+  while safely tolerating LuSE's malformed ``<span <strong="">`` markup on
+  ``column-5`` (``Trades``).
 * Normalizes broker/exchange aliases to canonical ``src/db.py`` keys
   (``CECZ -> CEC``, ``ZNCO -> ZANACO``, ``ZMBF -> ZAMBEEF``, ``AELZ -> AECI``,
   ``LAFARGE -> CHIL``, ``PRIMA -> ZMRE``, ``ZCCM -> ZCCM-IH``).
@@ -55,20 +62,40 @@ SOURCE_FILE_TAG = "luse_market_data_scraper"
 DEFAULT_MAX_JUMP_PCT = 0.30
 QUARANTINED_PRICES_DDL = db.QUARANTINED_PRICES_DDL
 
-# Positional 0-based indices for TablePress columns column-1..column-11
-# (untitled column-12 and beyond are intentionally ignored; headers are never trusted)
-COL_TICKER = 0       # column-1: Security / Ticker
-COL_ISIN = 1         # column-2: ISIN
-COL_PREV_CLOSE = 2   # column-3: Previous Close / Bid Vol
-COL_OPEN = 3         # column-4: Open / Bid
-COL_CLOSE = 4        # column-5: Market / Closing Price (header has malformed <span <strong="">)
-COL_CHANGE = 5       # column-6: Price Change / Offer
-COL_BID = 6          # column-7: Bid / Offer Vol
-COL_OFFER = 7        # column-8: Offer / VWAP
-COL_TRADES = 8       # column-9: Trades
-COL_VOLUME = 9       # column-10: Volume Traded
-COL_VALUE = 10       # column-11: Value Traded (Turnover)
-REQUIRED_CELL_COUNT = 11
+# Canonical positional 0-based indices for LuSE TablePress #tablepress-3
+# (column-1..column-11; untitled column-12 and beyond are intentionally ignored).
+# Verified against <thead> on every scrape via _validate_table_headers().
+COL_TICKER = 0         # column-1: Security
+COL_ISIN = 1           # column-2: ISIN code
+COL_CLOSE = 2          # column-3: Closing Price (ZMW)
+COL_CHANGE = 3         # column-4: Price Change
+COL_TRADES = 4         # column-5: Trades (header has malformed <span <strong="">)
+COL_VOLUME = 5         # column-6: Volume Traded
+COL_VALUE = 6          # column-7: Value Traded (ZMW)
+COL_BEST_BID = 7       # column-8: Best Bid Price
+COL_BEST_BID_QTY = 8   # column-9: Best Bid Quantity
+COL_BEST_ASK = 9       # column-10: Best Ask Price
+COL_BEST_ASK_QTY = 10  # column-11: Best Ask Quantity
+MIN_REQUIRED_CELLS = 7
+EXPECTED_TITLED_COLUMNS = 11
+REQUIRED_CELL_COUNT = EXPECTED_TITLED_COLUMNS
+
+# Semantic header validation regexes (fail-closed guard against column shifts)
+_HEADER_TICKER_RE = re.compile(r"\b(?:security|ticker|symbol|counter)\b", re.IGNORECASE)
+_HEADER_ISIN_RE = re.compile(r"\bisin\b", re.IGNORECASE)
+_HEADER_CLOSE_RE = re.compile(
+    r"\b(?:closing(?:\s+price)?|close(?:\s+price)?|market\s+price|last\s+price)\b",
+    re.IGNORECASE,
+)
+_HEADER_FORBIDDEN_FOR_CLOSE_RE = re.compile(
+    r"\b(?:prev(?:ious)?|change|trades?|volume|value|turnover|bid|ask|offer|qty|quantity)\b",
+    re.IGNORECASE,
+)
+_HEADER_CHANGE_RE = re.compile(r"\bchange\b", re.IGNORECASE)
+_HEADER_TRADES_RE = re.compile(r"\btrades?\b", re.IGNORECASE)
+_HEADER_VOLUME_RE = re.compile(r"\bvolume\b", re.IGNORECASE)
+_HEADER_VALUE_RE = re.compile(r"\b(?:value|turnover)\b", re.IGNORECASE)
+_HEADER_BOOK_RE = re.compile(r"\b(?:bid|ask|offer)\b", re.IGNORECASE)
 
 TICKER_ALIAS_MAP: dict[str, str] = {
     # Tier 1 locked ML counters
@@ -249,8 +276,144 @@ def fetch_market_html(url: str, timeout: int = 30) -> str:
     return resp.text
 
 
+def _is_ticker_header(label: str) -> bool:
+    return bool(_HEADER_TICKER_RE.search(label))
+
+
+def _is_isin_header(label: str) -> bool:
+    return bool(_HEADER_ISIN_RE.search(label))
+
+
+def _is_close_header(label: str) -> bool:
+    if _HEADER_FORBIDDEN_FOR_CLOSE_RE.search(label):
+        return False
+    return bool(_HEADER_CLOSE_RE.search(label))
+
+
+def _is_change_header(label: str) -> bool:
+    return bool(_HEADER_CHANGE_RE.search(label)) and not _is_close_header(label)
+
+
+def _is_trades_header(label: str) -> bool:
+    if (
+        _HEADER_BOOK_RE.search(label)
+        or _HEADER_VOLUME_RE.search(label)
+        or _HEADER_VALUE_RE.search(label)
+        or _is_close_header(label)
+    ):
+        return False
+    return bool(_HEADER_TRADES_RE.search(label))
+
+
+def _is_volume_header(label: str) -> bool:
+    return bool(_HEADER_VOLUME_RE.search(label)) and not _HEADER_BOOK_RE.search(label)
+
+
+def _is_value_header(label: str) -> bool:
+    return bool(_HEADER_VALUE_RE.search(label)) and not _HEADER_BOOK_RE.search(label)
+
+
+def _extract_header_cells(table: Any) -> list[str]:
+    """Extract normalized header labels from ``<thead>`` (or first ``<th>`` row), trimming trailing blanks."""
+    header_tr = None
+    thead = table.find("thead")
+    if thead is not None:
+        for tr in thead.find_all("tr"):
+            cells = tr.find_all(["th", "td"], recursive=False) or tr.find_all(["th", "td"])
+            if any(c.get_text(" ", strip=True) for c in cells):
+                header_tr = tr
+                break
+    if header_tr is None:
+        for tr in table.find_all("tr"):
+            if tr.find("th") is not None:
+                header_tr = tr
+                break
+    if header_tr is None:
+        return []
+
+    raw_cells = header_tr.find_all(["th", "td"], recursive=False)
+    if not raw_cells:
+        raw_cells = header_tr.find_all(["th", "td"])
+
+    by_class: dict[int, str] = {}
+    for cell in raw_cells:
+        classes = cell.get("class") or []
+        for cls in classes:
+            m = re.fullmatch(r"column-(\d+)", str(cls).strip())
+            if m:
+                col_num = int(m.group(1))
+                if col_num >= 1:
+                    by_class[col_num - 1] = re.sub(r"\s+", " ", cell.get_text(" ", strip=True))
+                break
+
+    if by_class:
+        max_idx = max(by_class)
+        headers = [by_class.get(i, "") for i in range(max_idx + 1)]
+    else:
+        headers = [re.sub(r"\s+", " ", cell.get_text(" ", strip=True)) for cell in raw_cells]
+
+    # Trim untitled trailing columns (such as LuSE's empty <td class="column-12"></td>)
+    while headers and not headers[-1]:
+        headers.pop()
+    return headers
+
+
+def _validate_table_headers(table: Any) -> list[str]:
+    """Verify ``<thead>`` aligns with LuSE's canonical column layout; fail closed on header shifts."""
+    headers = _extract_header_cells(table)
+    if len(headers) < MIN_REQUIRED_CELLS:
+        raise ValueError(
+            f"Could not verify <table id={TABLE_ID!r}> header row: expected at least "
+            f"{MIN_REQUIRED_CELLS} titled columns, found {len(headers)} ({headers!r})."
+        )
+
+    issues: list[str] = []
+
+    if not _is_ticker_header(headers[COL_TICKER]):
+        issues.append(f"col {COL_TICKER} expected Security/Ticker, found {headers[COL_TICKER]!r}")
+    if not _is_isin_header(headers[COL_ISIN]):
+        issues.append(f"col {COL_ISIN} expected ISIN, found {headers[COL_ISIN]!r}")
+    if not _is_close_header(headers[COL_CLOSE]):
+        issues.append(f"col {COL_CLOSE} expected Closing Price, found {headers[COL_CLOSE]!r}")
+    if headers[COL_CHANGE] and not _is_change_header(headers[COL_CHANGE]):
+        issues.append(f"col {COL_CHANGE} expected Price Change, found {headers[COL_CHANGE]!r}")
+    # Column 4 (column-5) has LuSE's known malformed <span <strong=""> markup; tolerate empty
+    # text ONLY at COL_TRADES when every price/volume/value header matches, but reject mismatches.
+    if headers[COL_TRADES] and not _is_trades_header(headers[COL_TRADES]):
+        issues.append(f"col {COL_TRADES} expected Trades, found {headers[COL_TRADES]!r}")
+    if not _is_volume_header(headers[COL_VOLUME]):
+        issues.append(f"col {COL_VOLUME} expected Volume Traded, found {headers[COL_VOLUME]!r}")
+    if not _is_value_header(headers[COL_VALUE]):
+        issues.append(f"col {COL_VALUE} expected Value Traded, found {headers[COL_VALUE]!r}")
+
+    # Cross-column drift checks: ensure key roles never shifted into another column
+    close_hits = [i for i, h in enumerate(headers) if _is_close_header(h)]
+    if close_hits != [COL_CLOSE]:
+        issues.append(f"Closing Price header detected at indices {close_hits}, expected [{COL_CLOSE}]")
+
+    trades_hits = [i for i, h in enumerate(headers) if _is_trades_header(h)]
+    if trades_hits and trades_hits != [COL_TRADES]:
+        issues.append(f"Trades header detected at indices {trades_hits}, expected [{COL_TRADES}]")
+
+    volume_hits = [i for i, h in enumerate(headers) if _is_volume_header(h)]
+    if volume_hits != [COL_VOLUME]:
+        issues.append(f"Volume Traded header detected at indices {volume_hits}, expected [{COL_VOLUME}]")
+
+    value_hits = [i for i, h in enumerate(headers) if _is_value_header(h)]
+    if value_hits != [COL_VALUE]:
+        issues.append(f"Value Traded header detected at indices {value_hits}, expected [{COL_VALUE}]")
+
+    if issues:
+        raise ValueError(
+            f"Header layout shift detected in <table id={TABLE_ID!r}>; refusing to ingest mismatched columns. "
+            f"Issues: {'; '.join(issues)}. Observed headers: {headers!r}"
+        )
+
+    return headers
+
+
 def _extract_row_cells(tr: Any) -> list[str]:
-    """Extract cell strings strictly by column-1..column-11 position (ignoring column-12+)."""
+    """Extract body cell strings by column-1..column-11 position (ignoring untitled column-12+)."""
     tds = tr.find_all("td", recursive=False)
     if not tds:
         tds = tr.find_all("td")
@@ -264,23 +427,29 @@ def _extract_row_cells(tr: Any) -> list[str]:
             m = re.fullmatch(r"column-(\d+)", str(cls).strip())
             if m:
                 col_num = int(m.group(1))
-                if 1 <= col_num <= REQUIRED_CELL_COUNT:
+                if 1 <= col_num <= EXPECTED_TITLED_COLUMNS:
                     by_class[col_num - 1] = td.get_text(" ", strip=True)
                 break
 
-    if len(by_class) >= REQUIRED_CELL_COUNT:
-        return [by_class[i] for i in range(REQUIRED_CELL_COUNT)]
+    if by_class:
+        contiguous = 0
+        while contiguous in by_class:
+            contiguous += 1
+        if contiguous >= MIN_REQUIRED_CELLS:
+            return [by_class[i] for i in range(contiguous)]
 
     # Strict positional slice [0:11]; untitled column-12+ is always discarded
-    return [td.get_text(" ", strip=True) for td in tds[:REQUIRED_CELL_COUNT]]
+    return [td.get_text(" ", strip=True) for td in tds[:EXPECTED_TITLED_COLUMNS]]
 
 
 def parse_luse_table_html(html: str) -> list[dict[str, Any]]:
-    """Parse ``<table id="tablepress-3">`` strictly by cell index ``column-1``..``column-11``."""
+    """Parse ``<table id="tablepress-3">`` after validating ``<thead>`` against LuSE's column layout."""
     soup = BeautifulSoup(html, "html.parser")
     table = soup.find("table", id=TABLE_ID)
     if table is None:
         raise ValueError(f"Could not locate <table id={TABLE_ID!r}> in HTML document.")
+
+    _validate_table_headers(table)
 
     tbody = table.find("tbody")
     rows = tbody.find_all("tr") if tbody is not None else table.find_all("tr")
@@ -294,7 +463,7 @@ def parse_luse_table_html(html: str) -> list[dict[str, Any]]:
         cells = _extract_row_cells(tr)
         if not cells or all(not c.strip() for c in cells):
             continue
-        if len(cells) < REQUIRED_CELL_COUNT:
+        if len(cells) < MIN_REQUIRED_CELLS:
             continue
 
         raw_ticker = cells[COL_TICKER].strip()
@@ -309,9 +478,6 @@ def parse_luse_table_html(html: str) -> list[dict[str, Any]]:
             continue
 
         close_price = _parse_positive_float(cells[COL_CLOSE])
-        if close_price is None:
-            # Fallback to previous close only if market/close cell is blank/dash
-            close_price = _parse_positive_float(cells[COL_PREV_CLOSE])
         if close_price is None:
             logger.warning("Skipping ticker %s due to missing/invalid close price: %r", ticker, cells[COL_CLOSE])
             continue

@@ -941,112 +941,112 @@ _SAMPLE_TABLEPRESS_HTML = """
 <table id="tablepress-3" class="tablepress tablepress-id-3">
   <thead>
     <tr class="row-1 odd">
-      <th class="column-1">Security</th>
-      <th class="column-2">ISIN</th>
-      <th class="column-3">Previous</th>
-      <th class="column-4">Open</th>
-      <th class="column-5"><span <strong="">Market Price</span></th>
-      <th class="column-6">Change</th>
-      <th class="column-7">Bid</th>
-      <th class="column-8">Offer</th>
-      <th class="column-9">Trades</th>
-      <th class="column-10">Volume Traded</th>
-      <th class="column-11">Value Traded</th>
-      <th class="column-12"></th>
+      <th class="column-1"><span style="color:#FFFFFF;"><strong>Security</strong></span></th>
+      <th class="column-2"><span style="color:#FFFFFF;"><strong>ISIN code</strong></span></th>
+      <th class="column-3"><span style="color:#FFFFFF;"><strong>Closing Price (ZMW)</strong></span></th>
+      <th class="column-4"><span style="color:#FFFFFF;"><strong>Price Change</strong></span></th>
+      <th class="column-5"><span <strong="" style="color:#FFFFFF;"> Trades </span></th>
+      <th class="column-6"><span style="color:#FFFFFF;"><strong>Volume Traded</strong></span></th>
+      <th class="column-7"><span style="color:#FFFFFF;"><strong>Value Traded (ZMW)</strong></span></th>
+      <th class="column-8"><span style="color:#FFFFFF;"><strong>Best Bid Price</strong></span></th>
+      <th class="column-9"><span style="color:#FFFFFF;"><strong>Best Bid Quantity</strong></span></th>
+      <th class="column-10"><span style="color:#FFFFFF;"><strong>Best Ask Price</strong></span></th>
+      <th class="column-11"><span style="color:#FFFFFF;"><strong>Best Ask Quantity</strong></span></th>
+      <td class="column-12"></td>
     </tr>
   </thead>
   <tbody class="row-hover">
     <tr class="row-2 even">
       <td class="column-1">CECZ</td>
       <td class="column-2">ZM0000000136</td>
-      <td class="column-3">18.40</td>
-      <td class="column-4">18.47</td>
-      <td class="column-5">19.10</td>
-      <td class="column-6">0.70</td>
-      <td class="column-7">19.00</td>
-      <td class="column-8">19.20</td>
-      <td class="column-9">12</td>
-      <td class="column-10">8,500</td>
-      <td class="column-11">162,350.00</td>
+      <td class="column-3">19.10</td>
+      <td class="column-4">0.70</td>
+      <td class="column-5">12</td>
+      <td class="column-6">8,500</td>
+      <td class="column-7">162,350.00</td>
+      <td class="column-8">19.00</td>
+      <td class="column-9">55</td>
+      <td class="column-10">19.20</td>
+      <td class="column-11">39,820</td>
       <td class="column-12">ignored-extra</td>
     </tr>
     <tr class="row-3 odd">
       <td class="column-1">ZNCO</td>
       <td class="column-2">ZM0000000250</td>
-      <td class="column-3">8.80</td>
-      <td class="column-4">8.84</td>
-      <td class="column-5">9.05</td>
-      <td class="column-6">0.25</td>
-      <td class="column-7">9.00</td>
-      <td class="column-8">9.10</td>
-      <td class="column-9">5</td>
-      <td class="column-10">3,200</td>
-      <td class="column-11">28,960.00</td>
+      <td class="column-3">9.05</td>
+      <td class="column-4">0.25</td>
+      <td class="column-5">5</td>
+      <td class="column-6">3,200</td>
+      <td class="column-7">28,960.00</td>
+      <td class="column-8">9.00</td>
+      <td class="column-9">13</td>
+      <td class="column-10">9.10</td>
+      <td class="column-11">184,020</td>
       <td class="column-12"></td>
     </tr>
     <tr class="row-4 even">
       <td class="column-1">ZMBF</td>
       <td class="column-2">ZM0000000201</td>
-      <td class="column-3">2.10</td>
-      <td class="column-4">2.14</td>
-      <td class="column-5">2.20</td>
-      <td class="column-6">0.10</td>
-      <td class="column-7">2.15</td>
-      <td class="column-8">2.25</td>
-      <td class="column-9">3</td>
-      <td class="column-10">10,000</td>
-      <td class="column-11">22,000.00</td>
+      <td class="column-3">2.20</td>
+      <td class="column-4">0.10</td>
+      <td class="column-5">3</td>
+      <td class="column-6">10,000</td>
+      <td class="column-7">22,000.00</td>
+      <td class="column-8">2.15</td>
+      <td class="column-9">18</td>
+      <td class="column-10">2.25</td>
+      <td class="column-11">1,760,781</td>
       <td class="column-12"></td>
     </tr>
     <tr class="row-5 odd">
       <td class="column-1">AELZ</td>
       <td class="column-2">ZM0000000284</td>
-      <td class="column-3">115.00</td>
-      <td class="column-4">115.00</td>
-      <td class="column-5">116.50</td>
-      <td class="column-6">1.50</td>
-      <td class="column-7">115.00</td>
-      <td class="column-8">117.00</td>
-      <td class="column-9">2</td>
-      <td class="column-10">75</td>
-      <td class="column-11">8,737.50</td>
+      <td class="column-3">116.50</td>
+      <td class="column-4">1.50</td>
+      <td class="column-5">2</td>
+      <td class="column-6">75</td>
+      <td class="column-7">8,737.50</td>
+      <td class="column-8">115.00</td>
+      <td class="column-9">20</td>
+      <td class="column-10">117.00</td>
+      <td class="column-11">892</td>
       <td class="column-12"></td>
     </tr>
     <tr class="row-6 even">
       <td class="column-1">LAFARGE</td>
       <td class="column-2">ZM0000000011</td>
-      <td class="column-3">80.00</td>
-      <td class="column-4">80.00</td>
-      <td class="column-5">81.00</td>
-      <td class="column-6">1.00</td>
-      <td class="column-7">80.00</td>
-      <td class="column-8">82.00</td>
-      <td class="column-9">1</td>
-      <td class="column-10">500</td>
-      <td class="column-11">40,500.00</td>
+      <td class="column-3">81.00</td>
+      <td class="column-4">1.00</td>
+      <td class="column-5">1</td>
+      <td class="column-6">500</td>
+      <td class="column-7">40,500.00</td>
+      <td class="column-8">80.00</td>
+      <td class="column-9">21</td>
+      <td class="column-10">82.00</td>
+      <td class="column-11">53,420</td>
       <td class="column-12"></td>
     </tr>
     <tr class="row-7 odd">
       <td class="column-1">PRIMA</td>
       <td class="column-2">ZM0000000326</td>
-      <td class="column-3">2.74</td>
-      <td class="column-4">2.74</td>
-      <td class="column-5">2.80</td>
-      <td class="column-6">0.06</td>
-      <td class="column-7">2.75</td>
-      <td class="column-8">2.85</td>
-      <td class="column-9">-</td>
-      <td class="column-10">-</td>
-      <td class="column-11">-</td>
+      <td class="column-3">2.80</td>
+      <td class="column-4">0.06</td>
+      <td class="column-5">-</td>
+      <td class="column-6">-</td>
+      <td class="column-7">-</td>
+      <td class="column-8">2.75</td>
+      <td class="column-9">4</td>
+      <td class="column-10">2.85</td>
+      <td class="column-11">5</td>
       <td class="column-12"></td>
     </tr>
     <tr class="row-8 even">
       <td class="column-1">FARM</td>
       <td class="column-2">ZM0000000318</td>
       <td class="column-3">5.80</td>
-      <td class="column-4">5.80</td>
-      <td class="column-5">5.80</td>
-      <td class="column-6">0.00</td>
+      <td class="column-4">0.00</td>
+      <td class="column-5">-</td>
+      <td class="column-6">-</td>
       <td class="column-7">-</td>
       <td class="column-8">-</td>
       <td class="column-9">-</td>
@@ -1057,15 +1057,15 @@ _SAMPLE_TABLEPRESS_HTML = """
     <tr class="row-9 odd">
       <td class="column-1">REIZUSD</td>
       <td class="column-2">ZM4000000013</td>
-      <td class="column-3">0.11</td>
-      <td class="column-4">0.11</td>
-      <td class="column-5">0.12</td>
-      <td class="column-6">0.01</td>
-      <td class="column-7">0.11</td>
-      <td class="column-8">0.13</td>
-      <td class="column-9">4</td>
-      <td class="column-10">4,100</td>
-      <td class="column-11">492.00</td>
+      <td class="column-3">0.12</td>
+      <td class="column-4">0.01</td>
+      <td class="column-5">4</td>
+      <td class="column-6">4,100</td>
+      <td class="column-7">492.00</td>
+      <td class="column-8">0.11</td>
+      <td class="column-9">11,779</td>
+      <td class="column-10">0.13</td>
+      <td class="column-11">25,993</td>
       <td class="column-12"></td>
     </tr>
     <tr class="row-25 odd">
@@ -1105,9 +1105,12 @@ def test_luse_scraper_parse_dedup_wal_flush_and_dry_run(
         "CEC", "ZANACO", "ZAMBEEF", "AECI", "CHIL", "ZMRE", "FARM", "REIZUSD"
     }
     assert by_ticker["CEC"]["close_zmw"] == pytest.approx(19.10)
+    assert by_ticker["CEC"]["trades"] == 12
     assert by_ticker["CEC"]["volume"] == 8500
+    assert by_ticker["CEC"]["turnover_zmw"] == pytest.approx(162350.00)
     assert by_ticker["CEC"]["tier"] == 1
     assert by_ticker["ZANACO"]["close_zmw"] == pytest.approx(9.05)
+    assert by_ticker["ZANACO"]["trades"] == 5
     assert by_ticker["ZAMBEEF"]["close_zmw"] == pytest.approx(2.20)
     assert by_ticker["AECI"]["close_zmw"] == pytest.approx(116.50)
     assert by_ticker["CHIL"]["close_zmw"] == pytest.approx(81.00)
@@ -1130,6 +1133,11 @@ def test_luse_scraper_parse_dedup_wal_flush_and_dry_run(
     # 2. Prepare isolated DB copy + offline HTML file
     dst = tmp_path / "luse_scraper_test.db"
     shutil.copy2(REAL_DB, dst)
+    with sqlite3.connect(dst) as conn:
+        has_runs = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'scrape_runs' LIMIT 1"
+        ).fetchone()
+        pre_runs = conn.execute("SELECT COUNT(*) FROM scrape_runs").fetchone()[0] if has_runs else 0
     html_file = tmp_path / "luse_board.html"
     html_file.write_text(_SAMPLE_TABLEPRESS_HTML, encoding="utf-8")
 
@@ -1154,7 +1162,7 @@ def test_luse_scraper_parse_dedup_wal_flush_and_dry_run(
         assert str(jmode).lower() == "delete"
 
         runs_count_1 = conn.execute("SELECT COUNT(*) FROM scrape_runs").fetchone()[0]
-        assert runs_count_1 == 1
+        assert runs_count_1 == pre_runs + 1
 
         cec_row = conn.execute(
             "SELECT close_zmw, volume, turnover_zmw FROM eod_prices WHERE ticker = 'CEC' AND trade_date = '2026-03-02'"
@@ -1189,11 +1197,95 @@ def test_luse_scraper_parse_dedup_wal_flush_and_dry_run(
     assert not Path(f"{dst}-shm").exists()
 
     with sqlite3.connect(dst) as conn:
-        assert conn.execute("SELECT COUNT(*) FROM scrape_runs").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM scrape_runs").fetchone()[0] == pre_runs + 1
         assert (
             conn.execute("SELECT COUNT(*) FROM eod_prices WHERE trade_date = '2026-03-03'").fetchone()[0]
             == 0
         )
+
+
+def test_luse_scraper_real_html_and_header_shift_guard() -> None:
+    """Verify real data/latest_luse.html mapping and fail-closed header-shift detection."""
+    from scripts import scrape_luse_eod
+
+    # 1. Parse real LuSE HTML snapshot if present in data/
+    latest_html_path = ROOT / "data" / "latest_luse.html"
+    if latest_html_path.exists():
+        records = scrape_luse_eod.parse_luse_table_html(latest_html_path.read_text(encoding="utf-8"))
+        by_ticker = {r["ticker"]: r for r in records}
+        assert len(by_ticker) == 23
+        assert by_ticker["CEC"]["close_zmw"] == pytest.approx(12.58)
+        assert by_ticker["CEC"]["trades"] == 220
+        assert by_ticker["CEC"]["volume"] == 182546
+        assert by_ticker["ATEL"]["close_zmw"] == pytest.approx(222.00)
+        assert by_ticker["ATEL"]["trades"] == 82
+        assert by_ticker["ATEL"]["volume"] == 6337
+        assert by_ticker["ZANACO"]["close_zmw"] == pytest.approx(8.47)
+        assert by_ticker["ZANACO"]["volume"] == 7074
+        assert by_ticker["SCBL"]["close_zmw"] == pytest.approx(1.17)
+        assert by_ticker["SCBL"]["volume"] == 12459
+        assert by_ticker["ZAMBEEF"]["close_zmw"] == pytest.approx(1.60)
+        assert by_ticker["ZAMBEEF"]["volume"] == 22594
+        assert by_ticker["ZSUG"]["close_zmw"] == pytest.approx(66.96)
+        assert by_ticker["ZSUG"]["volume"] == 2236
+
+    # 2. Swapped Trades into Closing Price column MUST fail closed with ValueError
+    swapped_html = _SAMPLE_TABLEPRESS_HTML.replace(
+        '<th class="column-3"><span style="color:#FFFFFF;"><strong>Closing Price (ZMW)</strong></span></th>',
+        '<th class="column-3"><span style="color:#FFFFFF;"><strong>Trades</strong></span></th>',
+    ).replace(
+        '<th class="column-5"><span <strong="" style="color:#FFFFFF;"> Trades </span></th>',
+        '<th class="column-5"><span style="color:#FFFFFF;"><strong>Closing Price (ZMW)</strong></span></th>',
+    )
+    with pytest.raises(ValueError, match="Header layout shift detected"):
+        scrape_luse_eod.parse_luse_table_html(swapped_html)
+
+    # 3. Shifted legacy layout (Previous/Open/Market Price at col 5, Trades at col 9) MUST fail closed
+    shifted_legacy_html = """
+    <html><body><table id="tablepress-3">
+      <thead><tr>
+        <th class="column-1">Security</th><th class="column-2">ISIN</th>
+        <th class="column-3">Previous</th><th class="column-4">Open</th>
+        <th class="column-5">Market Price</th><th class="column-6">Change</th>
+        <th class="column-7">Bid</th><th class="column-8">Offer</th>
+        <th class="column-9">Trades</th><th class="column-10">Volume Traded</th>
+        <th class="column-11">Value Traded</th>
+      </tr></thead>
+      <tbody><tr>
+        <td class="column-1">CECZ</td><td class="column-2">ZM0000000136</td>
+        <td class="column-3">12.58</td><td class="column-4">-1.3</td>
+        <td class="column-5">220</td><td class="column-6">182546</td>
+        <td class="column-7">2300650.41</td><td class="column-8">12</td>
+        <td class="column-9">55</td><td class="column-10">12.5</td>
+        <td class="column-11">39820</td>
+      </tr></tbody>
+    </table></body></html>
+    """
+    with pytest.raises(ValueError, match="Header layout shift detected"):
+        scrape_luse_eod.parse_luse_table_html(shifted_legacy_html)
+
+    # 4. Missing <thead> / header row MUST fail closed
+    headless_html = """
+    <html><body><table id="tablepress-3"><tbody><tr>
+      <td class="column-1">CECZ</td><td class="column-2">ZM0000000136</td>
+      <td class="column-3">12.58</td><td class="column-4">-1.3</td>
+      <td class="column-5">220</td><td class="column-6">182546</td>
+      <td class="column-7">2300650.41</td>
+    </tr></tbody></table></body></html>
+    """
+    with pytest.raises(ValueError, match="header row"):
+        scrape_luse_eod.parse_luse_table_html(headless_html)
+
+    # 5. Malformed column-5 header yielding empty text ONLY at COL_TRADES still parses safely
+    blank_trades_header_html = _SAMPLE_TABLEPRESS_HTML.replace(
+        '<th class="column-5"><span <strong="" style="color:#FFFFFF;"> Trades </span></th>',
+        '<th class="column-5"><span <strong=""></span></th>',
+    )
+    recs = scrape_luse_eod.parse_luse_table_html(blank_trades_header_html)
+    cec_rec = next(r for r in recs if r["ticker"] == "CEC")
+    assert cec_rec["close_zmw"] == pytest.approx(19.10)
+    assert cec_rec["trades"] == 12
+    assert cec_rec["volume"] == 8500
 
 
 # ---------------------------------------------------------------------------
@@ -1202,7 +1294,7 @@ def test_luse_scraper_parse_dedup_wal_flush_and_dry_run(
 def _build_tablepress_html(
     rows: list[tuple[str, str, float, float, int, int, float]],
 ) -> str:
-    """Build a minimal offline ``#tablepress-3`` HTML table for scraper security tests.
+    """Build a minimal offline ``#tablepress-3`` HTML table matching LuSE's real column layout.
 
     Each tuple is ``(ticker, isin, prev_close, close_price, trades, volume, turnover)``.
     """
@@ -1214,27 +1306,33 @@ def _build_tablepress_html(
             f'    <tr class="row-{idx} {tr_class}">\n'
             f'      <td class="column-1">{ticker}</td>\n'
             f'      <td class="column-2">{isin}</td>\n'
-            f'      <td class="column-3">{prev_close:.2f}</td>\n'
-            f'      <td class="column-4">{prev_close:.2f}</td>\n'
-            f'      <td class="column-5">{close_price:.2f}</td>\n'
-            f'      <td class="column-6">{change:.2f}</td>\n'
-            f'      <td class="column-7">{close_price:.2f}</td>\n'
+            f'      <td class="column-3">{close_price:.2f}</td>\n'
+            f'      <td class="column-4">{change:.2f}</td>\n'
+            f'      <td class="column-5">{trades}</td>\n'
+            f'      <td class="column-6">{volume:,}</td>\n'
+            f'      <td class="column-7">{turnover:,.2f}</td>\n'
             f'      <td class="column-8">{close_price:.2f}</td>\n'
-            f'      <td class="column-9">{trades}</td>\n'
-            f'      <td class="column-10">{volume:,}</td>\n'
-            f'      <td class="column-11">{turnover:,.2f}</td>\n'
+            f'      <td class="column-9">10</td>\n'
+            f'      <td class="column-10">{close_price:.2f}</td>\n'
+            f'      <td class="column-11">100</td>\n'
             f'      <td class="column-12"></td>\n'
             f"    </tr>"
         )
     return (
         '<!DOCTYPE html><html><body><table id="tablepress-3" class="tablepress tablepress-id-3">'
         '<thead><tr class="row-1 odd">'
-        '<th class="column-1">Security</th><th class="column-2">ISIN</th>'
-        '<th class="column-3">Previous</th><th class="column-4">Open</th>'
-        '<th class="column-5"><span <strong="">Market Price</span></th>'
-        '<th class="column-6">Change</th><th class="column-7">Bid</th><th class="column-8">Offer</th>'
-        '<th class="column-9">Trades</th><th class="column-10">Volume Traded</th>'
-        '<th class="column-11">Value Traded</th><th class="column-12"></th>'
+        '<th class="column-1"><span style="color:#FFFFFF;"><strong>Security</strong></span></th>'
+        '<th class="column-2"><span style="color:#FFFFFF;"><strong>ISIN code</strong></span></th>'
+        '<th class="column-3"><span style="color:#FFFFFF;"><strong>Closing Price (ZMW)</strong></span></th>'
+        '<th class="column-4"><span style="color:#FFFFFF;"><strong>Price Change</strong></span></th>'
+        '<th class="column-5"><span <strong="" style="color:#FFFFFF;"> Trades </span></th>'
+        '<th class="column-6"><span style="color:#FFFFFF;"><strong>Volume Traded</strong></span></th>'
+        '<th class="column-7"><span style="color:#FFFFFF;"><strong>Value Traded (ZMW)</strong></span></th>'
+        '<th class="column-8"><span style="color:#FFFFFF;"><strong>Best Bid Price</strong></span></th>'
+        '<th class="column-9"><span style="color:#FFFFFF;"><strong>Best Bid Quantity</strong></span></th>'
+        '<th class="column-10"><span style="color:#FFFFFF;"><strong>Best Ask Price</strong></span></th>'
+        '<th class="column-11"><span style="color:#FFFFFF;"><strong>Best Ask Quantity</strong></span></th>'
+        '<td class="column-12"></td>'
         '</tr></thead><tbody class="row-hover">\n'
         + "\n".join(body_rows)
         + "\n  </tbody></table></body></html>"
